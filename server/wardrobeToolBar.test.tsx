@@ -86,8 +86,8 @@ describe('شريط أدوات الاستديو الجديد (ورقة تعديل
     cleanup();
   });
 
-  it('كل أداة من الأدوات التسع موجودة في مجموعة', () => {
+  it('كل أداة من الأدوات الاثنتي عشرة موجودة في مجموعة', () => {
     const all = WARDROBE_TOOL_GROUPS.flatMap(group => group.tools.map(tool => tool.id));
-    expect(all.sort()).toEqual(['adCopy', 'backdrop', 'format', 'marketing', 'overlay', 'refine', 'shadow', 'size', 'templates'].sort());
+    expect(all.sort()).toEqual(['adCopy', 'backdrop', 'badges', 'elements', 'format', 'marketing', 'overlay', 'refine', 'shadow', 'size', 'templates', 'theme'].sort());
   });
 });

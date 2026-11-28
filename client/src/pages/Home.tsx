@@ -2,7 +2,7 @@ import { checkImageQuality } from '@/lib/imageQualityCheck';
 import { canRedo, canUndo, createUndoStack, pushUndo, redo, undo, type UndoStack } from '@/lib/undoStack';
 import * as React from 'react';
 import { useEffect, useState } from 'react';
-import type { AdDetails, AdWorkflowStep, DesignSuggestion, MarketingTextCampaign, MarketingTextEmphasis, MarketingTextLength, MarketingTextPreferences, ProductStudioBackdrop, StudioOverlayPosition, TemplateSettings, TemplateSize, TryOnResult } from '@shared/types';
+import type { AdDetails, AdWorkflowStep, DesignSuggestion, MarketingTextCampaign, MarketingTextEmphasis, MarketingTextLength, MarketingTextPreferences, ProductStudioBackdrop, StudioOverlayPosition, TemplateBadgeType, TemplateSettings, TemplateSize, TryOnResult } from '@shared/types';
 import {
   DEFAULT_AD_DETAILS,
   DEFAULT_PRODUCT_SCALE,
@@ -84,6 +84,7 @@ import {
   Wand2,
   LayoutTemplate,
   X,
+  Store,
   Download,
   RefreshCw,
 } from 'lucide-react';
@@ -95,6 +96,8 @@ const BatchWorkspace = React.lazy(() => import('@/components/BatchWorkspace'));
 const DeveloperWorkspace = React.lazy(() => import('@/components/DeveloperWorkspace'));
 const AdDetailsForm = React.lazy(() => import('@/components/AdDetailsForm'));
 const QuickMarketingCopyPanel = React.lazy(() => import('@/components/QuickMarketingCopyPanel'));
+import StoreHome from '@/components/StoreHome';
+import { TEMPLATE_THEME_LIST } from '@shared/templateThemes';
 const PersonalMessageCenter = React.lazy(() => import('@/components/PersonalMessageCenter'));
 const SharePanel = React.lazy(() => import('@/components/SharePanel'));
 const DesignQualityGateCard = React.lazy(() => import('@/components/DesignQualityGateCard'));
@@ -144,10 +147,10 @@ function isWorkflowStep(value: string | null): value is AdWorkflowStep {
   return value === 'upload' || value === 'details' || value === 'final';
 }
 
-type MainApplicationSection = 'create' | 'batch' | 'assistant' | 'settings';
+type MainApplicationSection = 'create' | 'batch' | 'assistant' | 'settings' | 'store';
 type ActiveView = MainApplicationSection | 'about' | 'developer' | 'messages';
 type VisualRepairStatus = 'idle' | 'repairing' | 'verified' | 'blocked' | 'failed' | 'undone';
-type WardrobeTool = 'backdrop' | 'templates' | 'shadow' | 'size' | 'format' | 'overlay' | 'marketing' | 'adCopy' | 'refine' | null;
+type WardrobeTool = 'backdrop' | 'templates' | 'shadow' | 'size' | 'format' | 'overlay' | 'marketing' | 'adCopy' | 'refine' | 'theme' | 'badges' | 'elements' | null;
 type VisualRepairSnapshot = {
   templateSettings: TemplateSettings;
   generatedAdBlob: Blob;
@@ -157,7 +160,7 @@ type VisualRepairSnapshot = {
 };
 
 function isMainApplicationSection(value: ActiveView): value is MainApplicationSection {
-  return value === 'create' || value === 'batch' || value === 'assistant' || value === 'settings';
+  return value === 'create' || value === 'batch' || value === 'assistant' || value === 'settings' || value === 'store';
 }
 
 export default function Home({ friendTestMode = false }: { friendTestMode?: boolean }) {
@@ -221,7 +224,6 @@ export default function Home({ friendTestMode = false }: { friendTestMode?: bool
     const saved = getFromStorage<MainApplicationSection>(StorageKeys.LAST_APP_SECTION);
     return saved === 'batch' || saved === 'assistant' || saved === 'settings' ? saved : 'create';
   });
-  const [isQuickAccessOpen, setIsQuickAccessOpen] = useState(false);
   const marketingTextMutation = trpc.marketingText.generate.useMutation();
   const tryOnMutation = trpc.tryOn.run.useMutation();
   const connectedLeaderMutation = trpc.leader.connected.useMutation();
@@ -1309,9 +1311,9 @@ export default function Home({ friendTestMode = false }: { friendTestMode?: bool
     <div className="reference-shell flex min-h-screen flex-col text-foreground" data-mobile-app-shell style={mobileShellStyle} dir="rtl">
       <header className="sticky top-0 z-20 border-b bg-white backdrop-blur-xl" style={{ backgroundColor: 'var(--card)' }}>
         <div className="mx-auto grid max-w-2xl grid-cols-[44px_minmax(0,1fr)_48px] items-center gap-3 px-4 py-3">
-          {WARDROBE_ROOM_MODE && currentStep === 'final' && activeView === 'create' ? <button type="button" onClick={returnToImagePicker} className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-primary/15 bg-white text-primary shadow-sm transition active:scale-95" aria-label="اختيار صورة جديدة"><ArrowRight size={20} /></button> : friendTestMode || WARDROBE_ROOM_MODE ? <span className="h-11 w-11" aria-hidden="true" /> : <button type="button" onClick={() => setActiveView('messages')} className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-primary/15 bg-white text-primary shadow-sm transition active:scale-95" aria-label="رسائل المشروع"><MessageCircle size={20} /></button>}
+          {WARDROBE_ROOM_MODE && currentStep === 'final' && activeView === 'create' ? <button type="button" onClick={returnToImagePicker} className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-primary/15 bg-white text-primary shadow-sm transition active:scale-95" aria-label="اختيار صورة جديدة"><ArrowRight size={20} /></button> : <span className="h-11 w-11" aria-hidden="true" />}
           <div className="flex min-w-0 items-center justify-center gap-2 text-center"><img src={LOGO_URL} alt="" className="h-8 w-8 shrink-0 object-contain" /><div className="min-w-0"><h1 className="text-[15px] font-black leading-5 tracking-tight text-primary sm:text-xl">غرفة الملابس</h1><p className="mt-0.5 truncate text-[10px] font-bold text-muted-foreground">ارفع القطعة ثم اختر شكلها</p></div></div>
-          <div className="relative"><button type="button" onClick={() => setIsQuickAccessOpen(open => !open)} aria-expanded={isQuickAccessOpen} className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-primary/15 bg-white text-primary shadow-sm transition active:scale-95" aria-label="الإعدادات والوصول للمطور"><Settings size={20} /><span className="sr-only">الإعدادات</span></button>{isQuickAccessOpen && <div style={{ width: '13rem' }} className="absolute left-0 top-full z-50 mt-2 rounded-2xl border border-primary/15 bg-white p-2 text-right shadow-xl"><p className="px-2 py-1 text-[10px] font-black text-muted-foreground">اختر مكاناً واحداً</p><button type="button" onClick={() => { setIsQuickAccessOpen(false); setActiveView('settings'); }} className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-sm font-black text-primary transition hover:bg-primary/5 active:scale-[0.98]"><Settings size={17} />إعدادات الإعلان</button>{!friendTestMode && <button type="button" onClick={() => { setIsQuickAccessOpen(false); setActiveView('developer'); }} className="mt-1 flex min-h-11 w-full items-center gap-2 rounded-xl bg-primary/5 px-3 text-sm font-black text-primary transition active:scale-[0.98]"><Wrench size={17} />لوحة المطور</button>}</div>}</div>
+          <button type="button" onClick={() => setActiveView('store')} className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-primary/15 bg-white text-primary shadow-sm transition active:scale-95" aria-label="متجري: الإعدادات والأدوات"><Store size={20} /><span className="sr-only">متجري</span></button>
         </div>
       </header>
 
@@ -1352,6 +1354,8 @@ export default function Home({ friendTestMode = false }: { friendTestMode?: bool
         </section>}
 
         {activeView === 'create' && !WARDROBE_ROOM_MODE && currentStep === 'upload' && <StepHelpHint step="upload" />}
+
+        {activeView === 'store' && <StoreHome showAssistant={!WARDROBE_ROOM_MODE} showMessages={!friendTestMode} showDeveloper={!friendTestMode} onOpen={destination => setActiveView(destination)} />}
 
         {activeView === 'settings' && (<React.Suspense fallback={<PageLoading label="جارٍ فتح الإعدادات…" />}><UserTemplateSettings
             settings={templateSettings}
@@ -1579,10 +1583,9 @@ export default function Home({ friendTestMode = false }: { friendTestMode?: bool
       />
 
       {!WARDROBE_ROOM_MODE && <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-[#ece8f0] bg-[#fdfbf8]/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur-xl" aria-label="التنقل الرئيسي">
-        <div className={`mx-auto grid max-w-md gap-2 ${WARDROBE_ROOM_MODE ? 'grid-cols-2' : 'grid-cols-4'}`}>
-          <button type="button" onClick={() => setActiveView('settings')} aria-current={activeView === 'settings' ? 'page' : undefined} className={`flex flex-col items-center gap-1 rounded-2xl py-2 text-xs transition active:scale-95 ${activeView === 'settings' ? 'bg-primary/10 text-primary' : 'font-medium text-muted-foreground hover:bg-primary/5'}`}><Settings size={20} />الإعدادات</button>
+        <div className={`mx-auto grid max-w-md gap-2 ${WARDROBE_ROOM_MODE ? 'grid-cols-2' : 'grid-cols-3'}`}>
+          <button type="button" onClick={() => setActiveView('store')} aria-current={['store', 'assistant', 'settings', 'about', 'messages'].includes(activeView) ? 'page' : undefined} className={`flex flex-col items-center gap-1 rounded-2xl py-2 text-xs transition active:scale-95 ${['store', 'assistant', 'settings', 'about', 'messages'].includes(activeView) ? 'bg-primary/10 text-primary' : 'font-medium text-muted-foreground hover:bg-primary/5'}`}><Store size={20} />متجري</button>
           {!WARDROBE_ROOM_MODE && <button type="button" onClick={() => setActiveView('batch')} aria-current={activeView === 'batch' ? 'page' : undefined} className={`flex flex-col items-center gap-1 rounded-2xl py-2 text-xs transition active:scale-95 ${activeView === 'batch' ? 'bg-primary/10 text-primary' : 'font-medium text-muted-foreground hover:bg-primary/5'}`}><Images size={20} />دفعات</button>}
-          {!WARDROBE_ROOM_MODE && <button type="button" onClick={() => setActiveView('assistant')} aria-current={activeView === 'assistant' ? 'page' : undefined} className={`flex flex-col items-center gap-1 rounded-2xl py-2 text-xs transition active:scale-95 ${activeView === 'assistant' ? 'bg-primary/10 text-primary' : 'font-medium text-muted-foreground hover:bg-primary/5'}`}><Bot size={20} />القائد</button>}
           <button type="button" onClick={() => setActiveView('create')} aria-current={activeView === 'create' ? 'page' : undefined} className={`flex flex-col items-center gap-1 rounded-2xl py-2 text-xs transition active:scale-95 ${activeView === 'create' ? 'bg-primary/10 text-primary shadow-sm' : 'font-medium text-muted-foreground hover:bg-primary/5'}`}><span className={`flex h-9 w-9 items-center justify-center rounded-full ${activeView === 'create' ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-white text-muted-foreground'}`}><Sparkles size={19} /></span>إنشاء</button>
         </div>
       </nav>
@@ -1619,17 +1622,20 @@ function ProductScaleControl({ scale, disabled, onCommit }: { scale: number; dis
 export type WardrobeToolGroup = { id: string; label: string; description: string; tools: Array<{ id: Exclude<WardrobeTool, null>; label: string; icon: string }> };
 
 export const WARDROBE_TOOL_GROUPS: WardrobeToolGroup[] = [
-  { id: 'look', label: 'القالب والمظهر', description: 'قوالب، خلفية، ظل، مقاس', tools: [
+  { id: 'look', label: 'القالب والمظهر', description: 'قوالب، نمط، خلفية، ظل، مقاس، عناصر', tools: [
     { id: 'templates', label: 'قوالب', icon: 'templates' },
+    { id: 'theme', label: 'النمط', icon: 'theme' },
     { id: 'backdrop', label: 'خلفية', icon: 'backdrop' },
     { id: 'shadow', label: 'ظل', icon: 'shadow' },
     { id: 'format', label: 'مقاس', icon: 'format' },
+    { id: 'elements', label: 'عناصر الإعلان', icon: 'elements' },
   ] },
   { id: 'size', label: 'حجم القطعة وموضعها', description: 'تكبير وتحريك داخل الإعلان', tools: [
     { id: 'size', label: 'حجم وموضع', icon: 'size' },
   ] },
   { id: 'overlay', label: 'النص والسعر على الصورة', description: 'كتابة وتحريك وتلوين مع تراجع وإعادة', tools: [
     { id: 'overlay', label: 'عنوان', icon: 'overlay' },
+    { id: 'badges', label: 'شارات العرض', icon: 'badges' },
   ] },
   { id: 'copy', label: 'النصوص التسويقية', description: 'نص القالب ونص واتساب الجاهز', tools: [
     { id: 'adCopy', label: 'نصوص القالب', icon: 'adCopy' },
@@ -1648,6 +1654,9 @@ function wardrobeToolIcon(icon: string): React.ReactNode {
     case 'format': return <Maximize2 size={18} />;
     case 'size': return <SlidersHorizontal size={18} />;
     case 'overlay': return <Pencil size={18} />;
+    case 'theme': return <Palette size={18} />;
+    case 'badges': return <BadgeCheck size={18} />;
+    case 'elements': return <LayoutTemplate size={18} />;
     case 'adCopy': return <Sparkles size={18} className="text-amber-500" />;
     case 'marketing': return <MessageSquareText size={18} />;
     default: return <Wand2 size={18} />;
@@ -1700,12 +1709,32 @@ export function WardrobeToolBar({ activeTool, onTool, onDownload, onShareImage, 
   </div>;
 }
 
-function WardrobeToolPanel({ tool, dynamicTemplates = [], settings, details, savedMarketingPreferences, disabled, isMarketingGenerating, onClose, onChange, onMarketingChange, onGenerateMarketing, onScaleCommit, onRefine }: { tool: Exclude<WardrobeTool, null>; dynamicTemplates?: DynamicTemplate[]; settings: TemplateSettings; details: AdDetails; savedMarketingPreferences?: Partial<MarketingTextPreferences>; disabled: boolean; isMarketingGenerating: boolean; onClose: () => void; onChange: (patch: StudioAppearancePatch) => void; onMarketingChange: (patch: Partial<AdDetails>) => void; onGenerateMarketing: (details: AdDetails, preferences: MarketingTextPreferences, variant: number) => Promise<{ text: string; source: string; message?: string }>; onScaleCommit: (value: number) => void; onRefine: () => void }) {
+const WARDROBE_BADGE_OPTIONS: Array<{ value: Exclude<TemplateBadgeType, 'none'>; title: string; defaultText: string }> = [
+  { value: 'discount', title: 'خصم', defaultText: 'خصم 30%' },
+  { value: 'new', title: 'جديد', defaultText: 'جديد' },
+  { value: 'offer', title: 'عرض', defaultText: 'عرض خاص' },
+  { value: 'price', title: 'سعر', defaultText: 'سعر مميز' },
+  { value: 'quality', title: 'جودة', defaultText: 'جودة عالية' },
+];
+
+const WARDROBE_ELEMENT_TOGGLES: Array<{ key: 'showProductName' | 'showHeadline' | 'showDiscount' | 'showQuantity' | 'showColors' | 'showFeatures' | 'showPrice' | 'showStoreInfo' | 'showQualityMark'; title: string }> = [
+  { key: 'showProductName', title: 'اسم المنتج' },
+  { key: 'showHeadline', title: 'العنوان القصير' },
+  { key: 'showDiscount', title: 'شارة الخصم' },
+  { key: 'showQuantity', title: 'الكمية' },
+  { key: 'showColors', title: 'الألوان' },
+  { key: 'showFeatures', title: 'المزايا' },
+  { key: 'showPrice', title: 'السعر' },
+  { key: 'showStoreInfo', title: 'اسم المتجر والتواصل' },
+  { key: 'showQualityMark', title: 'علامة الجودة' },
+];
+
+export function WardrobeToolPanel({ tool, dynamicTemplates = [], settings, details, savedMarketingPreferences, disabled, isMarketingGenerating, onClose, onChange, onMarketingChange, onGenerateMarketing, onScaleCommit, onRefine }: { tool: Exclude<WardrobeTool, null>; dynamicTemplates?: DynamicTemplate[]; settings: TemplateSettings; details: AdDetails; savedMarketingPreferences?: Partial<MarketingTextPreferences>; disabled: boolean; isMarketingGenerating: boolean; onClose: () => void; onChange: (patch: StudioAppearancePatch) => void; onMarketingChange: (patch: Partial<AdDetails>) => void; onGenerateMarketing: (details: AdDetails, preferences: MarketingTextPreferences, variant: number) => Promise<{ text: string; source: string; message?: string }>; onScaleCommit: (value: number) => void; onRefine: () => void }) {
   const backdrops: Array<{ id: NonNullable<TemplateSettings['productBackdrop']>; label: string }> = [{ id: 'soft', label: 'نظيف' }, { id: 'warm', label: 'دافئ' }, { id: 'cool', label: 'بارد' }, { id: 'spotlight', label: 'إضاءة' }, { id: 'rose', label: 'وردي' }, { id: 'sand', label: 'رملي' }];
   const shadows: Array<{ id: NonNullable<TemplateSettings['productShadow']>; label: string }> = [{ id: 'none', label: 'بلا ظل' }, { id: 'soft', label: 'ناعم' }, { id: 'grounded', label: 'أرضي' }];
   const [overlayLayer, setOverlayLayer] = useState<'caption' | 'price'>('caption');
   const currentScale = clampProductScale(settings.productScale);
-  const title = tool === 'backdrop' ? 'خلفية القالب' : tool === 'templates' ? 'قوالب ملونة' : tool === 'adCopy' ? 'نصوص القالب الذكية' : tool === 'shadow' ? 'عرض المنتج' : tool === 'size' ? 'حجم وموضع القطعة' : tool === 'format' ? 'مقاسات القالب' : tool === 'overlay' ? 'العنوان' : tool === 'marketing' ? 'نص تسويقي' : 'تعديل الصورة';
+  const title = tool === 'backdrop' ? 'خلفية القالب' : tool === 'templates' ? 'قوالب ملونة' : tool === 'theme' ? 'نمط الإعلان' : tool === 'badges' ? 'شارات العرض' : tool === 'elements' ? 'عناصر الإعلان الظاهرة' : tool === 'adCopy' ? 'نصوص القالب الذكية' : tool === 'shadow' ? 'عرض المنتج' : tool === 'size' ? 'حجم وموضع القطعة' : tool === 'format' ? 'مقاسات القالب' : tool === 'overlay' ? 'العنوان' : tool === 'marketing' ? 'نص تسويقي' : 'تعديل الصورة';
   const panelPosition = tool === 'overlay' && overlayLayer === 'price' ? { top: 44, left: 12, right: 12 } : { bottom: 96, left: 12, right: 12 };
   return <section data-wardrobe-tool-panel className="absolute z-20 rounded-2xl border border-primary/15 bg-white p-2 shadow-xl" style={panelPosition} aria-label={title}><h3 className="mb-1 text-sm font-black text-primary">{title}</h3>{tool === 'backdrop' && <div className="grid grid-cols-3 gap-2">{backdrops.map(item => <button key={item.id} type="button" disabled={disabled} onClick={() => onChange({ productBackdrop: item.id })} className={`rounded-xl border px-2 py-2 text-xs font-black ${(settings.productBackdrop || 'soft') === item.id ? 'border-primary bg-primary text-primary-foreground' : 'border-primary/10 bg-secondary text-primary'}`}>{item.label}</button>)}</div>}{tool === 'templates' && (
   <div>
@@ -1894,7 +1923,24 @@ function WardrobeToolPanel({ tool, dynamicTemplates = [], settings, details, sav
     onTemplateChange={onChange}
   />
 )}
-{tool === 'overlay' && <FloatingOverlayEditor settings={settings} disabled={disabled} onChange={onChange} onLayerChange={setOverlayLayer} />}{tool === 'marketing' && <WardrobeMarketingTextTool details={details} savedPreferences={savedMarketingPreferences} disabled={disabled} isGenerating={isMarketingGenerating} onChange={onMarketingChange} onGenerate={onGenerateMarketing} />}{tool === 'refine' && <div><p className="text-sm text-muted-foreground">عدّل الحواف فقط عند الحاجة، ثم عد إلى القالب.</p><button type="button" disabled={disabled} onClick={onRefine} className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-1 rounded-xl bg-primary px-2 text-[11px] font-black text-primary-foreground shadow-sm transition active:scale-95"><Wand2 size={17} />فتح التعديل</button></div>}</section>;
+{tool === 'overlay' && <FloatingOverlayEditor settings={settings} disabled={disabled} onChange={onChange} onLayerChange={setOverlayLayer} />}{tool === 'marketing' && <WardrobeMarketingTextTool details={details} savedPreferences={savedMarketingPreferences} disabled={disabled} isGenerating={isMarketingGenerating} onChange={onMarketingChange} onGenerate={onGenerateMarketing} />}{tool === 'theme' && <div className="grid grid-cols-2 gap-1.5">{TEMPLATE_THEME_LIST.map(theme => { const selected = (settings.visualTheme || 'original') === theme.id; return <button key={theme.id} type="button" disabled={disabled} aria-pressed={selected} onClick={() => onChange({ visualTheme: theme.id })} className={`rounded-xl border p-2 text-right transition active:scale-95 ${selected ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'border-primary/10 bg-secondary'}`}><span className="flex items-center gap-1.5"><span className="h-5 w-5 rounded-full border border-primary/10" style={{ backgroundColor: theme.palette.accent }} /><span className="text-[11px] font-black text-foreground">{theme.title}</span>{selected && <Check size={13} className="text-primary" />}</span></button>; })}</div>}
+{tool === 'badges' && (() => {
+  const selectedBadges = settings.badgeTypes?.slice() || (settings.badgeType && settings.badgeType !== 'none' ? [settings.badgeType] : []);
+  const toggleBadge = (value: Exclude<TemplateBadgeType, 'none'>) => {
+    const next = selectedBadges.includes(value) ? selectedBadges.filter(item => item !== value) : [...selectedBadges, value].slice(0, 3);
+    onChange({ badgeTypes: next, badgeType: next[0] || 'none', badgeText: next.length === 1 ? settings.badgeText || WARDROBE_BADGE_OPTIONS.find(option => option.value === next[0])?.defaultText || '' : '' });
+  };
+  return <div>
+    <p className="mb-1.5 text-[11px] font-bold text-muted-foreground">حتى ثلاث شارات تظهر أعلى الإعلان.</p>
+    <div className="flex flex-wrap gap-1.5">
+      <button type="button" disabled={disabled} aria-pressed={selectedBadges.length === 0} onClick={() => onChange({ badgeTypes: [], badgeType: 'none', badgeText: '' })} className={`min-h-8 rounded-xl px-2.5 py-1 text-xs font-bold transition active:scale-95 ${selectedBadges.length === 0 ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-secondary/60 text-foreground ring-1 ring-stone-200/90'}`}>بدون</button>
+      {WARDROBE_BADGE_OPTIONS.map(option => { const active = selectedBadges.includes(option.value); return <button key={option.value} type="button" disabled={disabled} aria-pressed={active} onClick={() => toggleBadge(option.value)} className={`min-h-8 rounded-xl px-2.5 py-1 text-xs font-bold transition active:scale-95 ${active ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-secondary/60 text-foreground ring-1 ring-stone-200/90'}`}>{option.title}</button>; })}
+    </div>
+    {selectedBadges.length === 1 && <input value={settings.badgeText || ''} disabled={disabled} onChange={event => onChange({ badgeText: event.target.value })} placeholder="نص مخصص للشارة" aria-label="نص الشارة المخصص" className="mt-2 min-h-9 w-full rounded-lg border border-primary/10 px-2 text-xs text-foreground outline-none focus:border-primary" />}
+  </div>;
+})()}
+{tool === 'elements' && <div className="grid grid-cols-3 gap-1.5">{WARDROBE_ELEMENT_TOGGLES.map(item => { const active = Boolean(settings[item.key]); return <button key={item.key} type="button" disabled={disabled} aria-pressed={active} onClick={() => onChange({ [item.key]: !active } as StudioAppearancePatch)} className={`min-h-9 rounded-xl px-1.5 py-1 text-[11px] font-bold transition active:scale-95 ${active ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-secondary/60 text-foreground ring-1 ring-stone-200/90'}`}>{item.title}</button>; })}</div>}
+{tool === 'refine' && <div><p className="text-sm text-muted-foreground">عدّل الحواف فقط عند الحاجة، ثم عد إلى القالب.</p><button type="button" disabled={disabled} onClick={onRefine} className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-1 rounded-xl bg-primary px-2 text-[11px] font-black text-primary-foreground shadow-sm transition active:scale-95"><Wand2 size={17} />فتح التعديل</button></div>}</section>;
 }
 
 function WardrobeSizePicker({ selected, disabled, onSelect }: { selected: TemplateSize; disabled: boolean; onSelect: (size: TemplateSize) => void }) {
@@ -1922,7 +1968,7 @@ function FloatingOverlayEditor({ settings, disabled, onChange, onLayerChange }: 
   return <div><div className="grid grid-cols-2 gap-2"><button type="button" onClick={() => selectLayer('caption')} className={`rounded-xl px-3 py-2 text-xs font-black ${isCaption ? 'bg-primary text-primary-foreground' : 'bg-secondary text-primary'}`}>العنوان</button><button type="button" onClick={() => selectLayer('price')} className={`rounded-xl px-3 py-2 text-xs font-black ${!isCaption ? 'bg-primary text-primary-foreground' : 'bg-secondary text-primary'}`}>السعر</button></div><div className="relative"><input value={value} disabled={disabled} maxLength={isCaption ? 80 : 32} onFocus={() => setShowHint(false)} onChange={event => { setShowHint(false); onChange(isCaption ? { studioCaption: event.target.value } : { studioPrice: event.target.value }); }} placeholder={help.placeholder} className="mt-2 min-h-11 w-full rounded-xl border border-primary/10 px-3 text-sm text-foreground outline-none focus:border-primary" aria-label={isCaption ? 'عنوان الصورة' : 'سعر الصورة'} />{showHint && <span className="rounded-lg bg-primary/5 px-2 py-1 text-[10px] font-bold text-primary" style={{ pointerEvents: 'none', position: 'absolute', left: 8, right: 8, top: 12 }}>{help.hint}</span>}</div><div className="mt-2 flex items-center justify-between gap-2"><button type="button" disabled={disabled} onClick={() => setShowAppearance(current => !current)} className="rounded-xl bg-secondary px-3 py-2 text-xs font-black text-primary">ألوان</button><span className="text-[10px] font-bold text-muted-foreground">الأسهم تحركه مباشرة</span></div>{showAppearance && <div className="mt-2 grid grid-cols-2 gap-2"><ColorControl label="لون الخط" value={textColor} disabled={disabled} onChange={color => onChange(isCaption ? { studioCaptionTextColor: color } : { studioPriceTextColor: color })} /><BackgroundToggle active={Boolean(backgroundColor)} label="خلفية" disabled={disabled} onToggle={() => onChange(isCaption ? { studioCaptionBackgroundColor: backgroundColor ? '' : '#ff5757' } : { studioPriceBackgroundColor: backgroundColor ? '' : '#ffe600' })} /></div>}{showAppearance && backgroundColor && <ColorControl label="لون الخلفية" value={backgroundColor} disabled={disabled} onChange={color => onChange(isCaption ? { studioCaptionBackgroundColor: color } : { studioPriceBackgroundColor: color })} />}<div className="mx-auto mt-2 grid grid-cols-3 gap-2" style={{ width: 144 }}><span /><MoveButton label="أعلى" disabled={disabled} onClick={() => updatePosition(0, -.04)}><ArrowUp size={16} /></MoveButton><span /><MoveButton label="يمين" disabled={disabled} onClick={() => updatePosition(.04, 0)}><ArrowRight size={16} /></MoveButton><span /><MoveButton label="يسار" disabled={disabled} onClick={() => updatePosition(-.04, 0)}><ArrowLeft size={16} /></MoveButton><span /><MoveButton label="أسفل" disabled={disabled} onClick={() => updatePosition(0, .04)}><ArrowDown size={16} /></MoveButton><span /></div></div>;
 }
 
-type StudioAppearancePatch = Partial<Pick<TemplateSettings, 'size' | 'productBackdrop' | 'productShadow' | 'productPresentation' | 'studioCaption' | 'studioCaptionTextColor' | 'studioCaptionBackgroundColor' | 'studioCaptionPosition' | 'studioPrice' | 'studioPriceTextColor' | 'studioPriceBackgroundColor' | 'studioPricePosition' | 'dynamicTemplateId' | 'customBackgroundImage' | 'dynamicProductSlot' | 'smartGarmentTransform'>>;
+type StudioAppearancePatch = Partial<Pick<TemplateSettings, 'size' | 'productBackdrop' | 'productShadow' | 'productPresentation' | 'studioCaption' | 'studioCaptionTextColor' | 'studioCaptionBackgroundColor' | 'studioCaptionPosition' | 'studioPrice' | 'studioPriceTextColor' | 'studioPriceBackgroundColor' | 'studioPricePosition' | 'dynamicTemplateId' | 'customBackgroundImage' | 'dynamicProductSlot' | 'smartGarmentTransform' | 'visualTheme' | 'badgeType' | 'badgeTypes' | 'badgeText' | 'showProductName' | 'showHeadline' | 'showDiscount' | 'showQuantity' | 'showColors' | 'showFeatures' | 'showPrice' | 'showStoreInfo' | 'showQualityMark'>>;
 
 function StudioAppearanceControls({ settings, disabled, onChange }: { settings: TemplateSettings; disabled: boolean; onChange: (patch: StudioAppearancePatch) => void }) {
   const backdrops: Array<{ id: NonNullable<TemplateSettings['productBackdrop']>; label: string }> = [
