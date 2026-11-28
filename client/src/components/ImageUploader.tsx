@@ -2,6 +2,8 @@ import { AlertTriangle, BadgeCheck, Camera, ImageUp, LoaderCircle, ScanLine, Upl
 import * as React from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { prepareSelectedFile, readImageWithFallback } from '@/lib/imageUploadFlow';
+import { analyzeImageQuality } from '@/lib/imageQuality';
+import { toast } from 'sonner';
 import { getCameraCaptureErrorMessage, getImagePreparationErrorMessage } from '@/lib/imageUploadSupport';
 import GarmentCropEditor from './GarmentCropEditor';
 import { Button } from './ui/button';
@@ -120,12 +122,21 @@ export default function ImageUploader({
     }
   };
 
+  const warnAboutQuality = (source: string) => {
+    analyzeImageQuality(source).then(warnings => {
+      if (warnings.length > 0) {
+        toast.message('ملاحظة عن جودة الصورة', { description: warnings.map(warning => warning.message).join(' '), duration: 9000 });
+      }
+    });
+  };
+
   const saveCroppedImage = (dataUrl: string) => {
     if (!pendingCrop) return;
     const file = pendingCrop.file;
     URL.revokeObjectURL(pendingCrop.source);
     setPendingCrop(null);
     onImageSelect(dataUrl, file);
+    warnAboutQuality(dataUrl);
   };
 
   const useOriginalImage = () => {
@@ -133,6 +144,7 @@ export default function ImageUploader({
     const { source, file } = pendingCrop;
     setPendingCrop(null);
     onImageSelect(source, file);
+    warnAboutQuality(source);
   };
 
   const handleDragEnter = (e: React.DragEvent) => {
