@@ -84,6 +84,8 @@ import {
   Wand2,
   LayoutTemplate,
   X,
+  Download,
+  RefreshCw,
 } from 'lucide-react';
 
 const EMBEDDED_ANDROID_APP = import.meta.env.VITE_EMBEDDED_ANDROID_APP === 'true';
@@ -1512,10 +1514,10 @@ export default function Home({ friendTestMode = false }: { friendTestMode?: bool
               {!isGenerating && generatedAd && WARDROBE_ROOM_MODE && (
                 <div className="flex flex-col" style={{ height: '100%', minHeight: 0 }} aria-label="مساحة عمل غرفة الملابس">
                   <div className="relative flex flex-1 flex-col" style={{ minHeight: 0 }} aria-label="القالب ثابت وأدوات عائمة" onPointerDown={handleWardrobeWorkspacePointerDown}>
-                    <div className="flex items-center justify-between gap-2 px-1 pb-2"><button type="button" onClick={returnToImagePicker} className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-primary/15 bg-white px-2 text-[11px] font-black text-primary active:scale-95"><ArrowRight size={15} />صورة جديدة</button><span className="text-[11px] font-bold text-muted-foreground">المعاينة جاهزة؛ عدّلها أو شاركها</span></div>
+                    <div className="flex items-center justify-center px-1 pb-2"><span className="text-[11px] font-bold text-muted-foreground">المعاينة جاهزة؛ عدّلها أو شاركها</span></div>
                     <div className="flex flex-1 items-center justify-center" style={{ minHeight: 0 }} aria-label="معاينة الإعلان داخل مساحة الهاتف"><img src={generatedAd} alt="معاينة قالب غرفة الملابس" className="mx-auto rounded-2xl border border-stone-100 bg-stone-50 object-contain shadow-sm" style={{ maxHeight: '100%', maxWidth: '100%', width: 'auto', height: 'auto' }} /></div>
                     {activeWardrobeTool && <WardrobeToolPanel tool={activeWardrobeTool} dynamicTemplates={dynamicTemplates} settings={templateSettings} details={adDetails} savedMarketingPreferences={merchantProfile.marketingPreferences} disabled={isGenerating} isMarketingGenerating={marketingTextMutation.isPending} onClose={() => setActiveWardrobeTool(null)} onChange={handleStudioAppearanceChange} onMarketingChange={handleMarketingDetailsChange} onGenerateMarketing={generateWardrobeMarketingText} onScaleCommit={handleProductScaleCommit} onRefine={() => { setActiveWardrobeTool(null); setIsRefinementStudioOpen(true); }} />}
-                    <WardrobeToolBar activeTool={activeWardrobeTool} onTool={tool => setActiveWardrobeTool(current => current === tool ? null : tool)} onDownload={handleDownload} onShareImage={() => void handleShareImageOnly()} onShareWhatsApp={() => void handleWhatsApp()} />
+                    <WardrobeToolBar activeTool={activeWardrobeTool} onTool={tool => setActiveWardrobeTool(current => current === tool ? null : tool)} onDownload={handleDownload} onShareImage={() => void handleShareImageOnly()} onShareWhatsApp={() => void handleWhatsApp()} onNewAd={returnToImagePicker} />
                   </div>
                 </div>
               )}
@@ -1652,7 +1654,7 @@ function wardrobeToolIcon(icon: string): React.ReactNode {
   }
 }
 
-export function WardrobeToolBar({ activeTool, onTool, onDownload, onShareImage, onShareWhatsApp }: { activeTool: WardrobeTool; onTool: (tool: Exclude<WardrobeTool, null>) => void; onDownload: () => void; onShareImage: () => void; onShareWhatsApp: () => void }) {
+export function WardrobeToolBar({ activeTool, onTool, onDownload, onShareImage, onShareWhatsApp, onNewAd }: { activeTool: WardrobeTool; onTool: (tool: Exclude<WardrobeTool, null>) => void; onDownload: () => void; onShareImage: () => void; onShareWhatsApp: () => void; onNewAd: () => void }) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [expandedGroup, setExpandedGroup] = useState<string | null>(null);
   const openTool = (tool: Exclude<WardrobeTool, null>) => {
@@ -1661,16 +1663,17 @@ export function WardrobeToolBar({ activeTool, onTool, onDownload, onShareImage, 
     onTool(tool);
   };
   return <div className="shrink-0 border-t border-primary/10 bg-white pt-2" dir="rtl">
-    <button type="button" onClick={() => setSheetOpen(open => !open)} aria-expanded={sheetOpen} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-secondary text-sm font-black text-primary transition active:scale-[0.98]">
-      <Pencil size={17} /> تعديل الإعلان — كل الأدوات هنا
-    </button>
-    <div className="mt-2 grid grid-cols-2 gap-2">
-      <button type="button" onClick={onShareWhatsApp} className="inline-flex min-h-12 items-center justify-center gap-1 rounded-xl bg-primary px-2 text-xs font-black text-primary-foreground shadow-sm transition active:scale-95"><MessageCircle size={15} /> مشاركة واتساب</button>
-      <div className="grid grid-cols-2 gap-2">
-        <button type="button" onClick={onDownload} className="inline-flex min-h-12 items-center justify-center gap-1 rounded-xl border border-primary/20 bg-white px-2 text-[11px] font-black text-primary transition active:scale-95"><Send size={14} />تنزيل</button>
-        <button type="button" onClick={onShareImage} className="inline-flex min-h-12 items-center justify-center gap-1 rounded-xl border border-primary/20 bg-white px-2 text-[11px] font-black text-primary transition active:scale-95"><Check size={14} />الصورة</button>
+    <div className="rounded-2xl border border-primary/10 bg-secondary/60 p-2">
+      <button type="button" onClick={onShareWhatsApp} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-2 text-sm font-black text-primary-foreground shadow-sm transition active:scale-[0.98]"><MessageCircle size={17} /> مشاركة في واتساب</button>
+      <div className="mt-2 grid grid-cols-3 gap-2">
+        <button type="button" onClick={onDownload} className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl bg-white px-1 text-[11px] font-black text-primary transition active:scale-95"><Download size={14} />حفظ</button>
+        <button type="button" onClick={onShareImage} className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl bg-white px-1 text-[11px] font-black text-primary transition active:scale-95"><Send size={14} />الصورة</button>
+        <button type="button" onClick={onNewAd} className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl bg-white px-1 text-[11px] font-black text-primary transition active:scale-95"><RefreshCw size={14} />إعلان جديد</button>
       </div>
     </div>
+    <button type="button" onClick={() => setSheetOpen(open => !open)} aria-expanded={sheetOpen} className="mt-2 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-secondary text-sm font-black text-primary transition active:scale-[0.98]">
+      <Pencil size={17} /> تعديل الإعلان — كل الأدوات هنا
+    </button>
     {sheetOpen && <div role="dialog" aria-label="أدوات تعديل الإعلان" className="absolute inset-x-0 bottom-0 z-30 rounded-t-3xl border-t border-primary/15 bg-white p-4 shadow-2xl" style={{ maxHeight: '72%' }}>
       <div className="mx-auto mb-3 h-1.5 w-11 rounded-full bg-primary/15" />
       <div className="mb-2 flex items-center justify-between gap-2">
