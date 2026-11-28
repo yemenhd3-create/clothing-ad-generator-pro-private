@@ -20,7 +20,9 @@ export default function WardrobeMarketingTextTool({ details, savedPreferences, d
   const [notice, setNotice] = useState('');
   const [showOptions, setShowOptions] = useState(false);
   const preferences = resolveMarketingTextPreferences({ ...DEFAULT_MARKETING_TEXT_PREFERENCES, ...details.marketingPreferences, ...savedPreferences });
-  const updatePreferences = (patch: Partial<MarketingTextPreferences>) => onChange({ marketingPreferences: { ...preferences, ...patch } });
+  // الدمج عند الكتابة يتم على القيم الخام حتى لا يحذف التنظيف المسافة أثناء الكتابة (لوحة Android).
+  const updatePreferences = (patch: Partial<MarketingTextPreferences>) => onChange({ marketingPreferences: { ...DEFAULT_MARKETING_TEXT_PREFERENCES, ...(details.marketingPreferences || {}), ...patch } });
+  const rawInstructions = details.marketingPreferences?.customInstructions ?? savedPreferences?.customInstructions ?? '';
   const updateDetails = (patch: Partial<AdDetails>) => onChange(patch);
   const generate = async () => {
     const nextVariant = variant + 1;
@@ -80,7 +82,7 @@ export default function WardrobeMarketingTextTool({ details, savedPreferences, d
             <span className="font-bold text-muted-foreground">تعليمات خاصة (اختياري):</span>
           </div>
           <input
-            value={preferences.customInstructions || ''}
+            value={rawInstructions}
             disabled={disabled}
             onChange={event => updatePreferences({ customInstructions: event.target.value })}
             placeholder="مثال: ركّز على خامة الصيف، أو عرض حبتين"

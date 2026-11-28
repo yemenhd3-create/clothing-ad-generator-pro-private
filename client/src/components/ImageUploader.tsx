@@ -142,7 +142,9 @@ export default function ImageUploader({
       onImageSelect(result.dataUrl, file);
       toast.message('حسّنا الصورة تلقائياً على جهازك', {
         description: `تحسين محلي بلا رفع لأي خادم: ${result.applied.join('، ')}.${result.hopeless ? ' الصورة الأصلية ضعيفة جداً، فقد تبقى النتيجة محدودة.' : ''}`,
-        duration: 10000,
+        // عائم في الأعلى حتى لا يغطي الأزرار، ويختفي تلقائياً.
+        position: 'top-center',
+        duration: 6000,
         action: { label: 'استخدام الأصلية', onClick: () => onImageSelect(source, file) },
       });
     });
