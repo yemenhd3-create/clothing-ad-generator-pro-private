@@ -57,6 +57,7 @@ describe('مفتاح بوابة الدخول في لوحة المطور', () => 
     fireEvent.click(toggle);
     expect(setLoginRequiredMutate).not.toHaveBeenCalled();
     expect(screen.getByText('إيقاف بوابة الدخول')).toBeTruthy();
+    expect(screen.getByText(/حصة التوليد اليومية/)).toBeTruthy();
     fireEvent.click(screen.getByText('إيقاف البوابة'));
     expect(setLoginRequiredMutate).toHaveBeenCalledWith({ loginRequired: false });
   });
