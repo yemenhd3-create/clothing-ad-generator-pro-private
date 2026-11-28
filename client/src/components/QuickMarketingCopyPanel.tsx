@@ -1,7 +1,14 @@
 import { Copy, LoaderCircle, RefreshCw, Send, SlidersHorizontal, Sparkles, Wand2 } from 'lucide-react';
 import React, { useState } from 'react';
 import type { AdDetails } from '@shared/types';
-import { resolveMarketingTextPreferences } from '@shared/marketingText';
+import type { MarketingTextCampaign, MarketingTextEmphasis, MarketingTextLength, MarketingTextTone } from '@shared/types';
+import { MARKETING_TEXT_CAMPAIGN_LABELS, MARKETING_TEXT_EMPHASIS_LABELS, MARKETING_TEXT_TONE_LABELS, resolveMarketingTextPreferences } from '@shared/marketingText';
+import MarketingPreferenceChips from './MarketingPreferenceChips';
+
+const toneOptions = Object.entries(MARKETING_TEXT_TONE_LABELS) as Array<[MarketingTextTone, string]>;
+const campaignOptions = Object.entries(MARKETING_TEXT_CAMPAIGN_LABELS) as Array<[MarketingTextCampaign, string]>;
+const lengthOptions: Array<[MarketingTextLength, string]> = [['concise', 'مختصر'], ['short', 'أساسي'], ['medium', 'متوسط'], ['long', 'كبير']];
+const emphasisOptions = Object.entries(MARKETING_TEXT_EMPHASIS_LABELS) as Array<[MarketingTextEmphasis, string]>;
 
 interface QuickMarketingCopyPanelProps {
   details: AdDetails;
@@ -25,6 +32,7 @@ export default function QuickMarketingCopyPanel({ details, onChange, onGenerate,
   const preferences = resolveMarketingTextPreferences(details.marketingPreferences);
   const freeBrief = preferences.customInstructions || '';
   const setFreeBrief = (value: string) => onChange({ marketingPreferences: { ...preferences, customInstructions: value } });
+  const updatePreferences = (patch: Record<string, unknown>) => onChange({ marketingPreferences: { ...preferences, ...patch } });
 
   return (
     <div className="space-y-4" dir="rtl">
@@ -50,12 +58,17 @@ export default function QuickMarketingCopyPanel({ details, onChange, onGenerate,
       </button>
 
       <button type="button" aria-expanded={showOptions} onClick={() => setShowOptions(value => !value)} className="reference-outline w-full">
-        <SlidersHorizontal size={16} />{showOptions ? 'إخفاء الخيارات' : 'خيارات'}
+        <SlidersHorizontal size={16} />{showOptions ? 'إخفاء' : 'المزيد'}
       </button>
 
       {showOptions && (
         <div className="space-y-3 rounded-2xl border border-primary/15 bg-white p-3.5 shadow-sm">
-          <p className="text-[11px] font-bold text-muted-foreground">حقول دقيقة اختيارية؛ ما تكتبه هنا يُدمج مع الخانة الحرة.</p>
+          <p className="text-[11px] font-bold text-muted-foreground">اختيارات بنقرة واحدة تُحفظ تلقائياً وتُستخدم في كل نص جديد.</p>
+          <MarketingPreferenceChips label="الأسلوب والنبرة" options={toneOptions} value={preferences.tone || 'persuasive'} onChange={tone => updatePreferences({ tone })} />
+          <MarketingPreferenceChips label="طول النص" options={lengthOptions} value={preferences.length || 'medium'} onChange={length => updatePreferences({ length })} />
+          <MarketingPreferenceChips label="الحملة" options={campaignOptions} value={preferences.campaign || 'professional'} onChange={campaign => updatePreferences({ campaign })} />
+          <MarketingPreferenceChips label="التنسيق" options={emphasisOptions} value={preferences.emphasis || 'featured'} onChange={emphasis => updatePreferences({ emphasis, format: 'whatsapp' })} />
+          <p className="border-t border-primary/10 pt-3 text-[11px] font-bold text-muted-foreground">حقول دقيقة اختيارية؛ ما تكتبه هنا يُدمج مع الخانة الحرة.</p>
           <label className="block">
             <span className="mb-1 block text-xs font-black text-foreground">اسم المنتج</span>
             <input type="text" value={details.productName} onChange={event => onChange({ productName: event.target.value })} placeholder="مثال: فستان سهرة أحمر" className="w-full rounded-xl border border-[#e8e4ed] bg-white px-4 py-3 text-sm font-bold text-foreground outline-none focus:border-primary" />

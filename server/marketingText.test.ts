@@ -276,6 +276,25 @@ describe('currency normalization to riyal', () => {
     expect(normalizeMarketingCurrency('ريال')).toBe('ريال');
   });
 
+  it('يسرد كتلة النبرة المطلوبة في الموجه السحابي', async () => {
+    const { buildWhatsAppSystemPrompt, MARKETING_TEXT_TONE_GUIDANCE } = await import('../shared/marketingText');
+    const prompt = buildWhatsAppSystemPrompt({ campaign: 'professional', length: 'medium', emphasis: 'standard', tone: 'playful' });
+    expect(prompt).toContain('كتلة النبرة المطلوبة (مرح ومبهج)');
+    expect(prompt).toContain(MARKETING_TEXT_TONE_GUIDANCE.playful);
+  });
+
+  it('يغيّر جملة الوصف المحلية حسب النبرة عند غياب العنوان', async () => {
+    const { generateLocalMarketingText } = await import('../shared/marketingText');
+    const base = { productName: 'فستان سهرة', price: '5000', currency: 'ريال', features: [], colors: [] };
+    const playful = generateLocalMarketingText(base, { campaign: 'professional', length: 'medium', emphasis: 'standard', tone: 'playful' }).text;
+    const formal = generateLocalMarketingText(base, { campaign: 'professional', length: 'medium', emphasis: 'standard', tone: 'formal' }).text;
+    const persuasive = generateLocalMarketingText(base, { campaign: 'professional', length: 'medium', emphasis: 'standard', tone: 'persuasive' }).text;
+    expect(playful).not.toBe(formal);
+    expect(playful).toContain('لمسة سعيدة');
+    expect(formal).toContain('ذوقكِ الرفيع');
+    expect(persuasive).toContain('بتصميم راقٍ');
+  });
+
   it('includes strict currency rule in system prompt', async () => {
     const { buildWhatsAppSystemPrompt } = await import('../shared/marketingText');
     const prompt = buildWhatsAppSystemPrompt({
