@@ -88,15 +88,15 @@ describe('Home Try-On workflow', () => {
 
   afterEach(() => cleanup());
 
-  it('يعرض وصولاً مباشراً إلى إعدادات الإعلان ولوحة المطور من أيقونة الرأس', async () => {
+  it('يعرض وصولاً إلى بيانات المتجر ولوحة المطور من أيقونة الرأس', async () => {
     render(createElement(Home));
 
     expect(document.querySelector('[data-mobile-app-shell]')).toBeTruthy();
     expect(document.querySelector('main')?.className).toContain('flex-1');
-    fireEvent.click(screen.getByRole('button', { name: 'الإعدادات والوصول للمطور' }));
+    fireEvent.click(screen.getByRole('button', { name: 'متجري: الإعدادات والأدوات' }));
 
-    expect(await screen.findByRole('button', { name: 'إعدادات الإعلان' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'لوحة المطور' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /بيانات متجري/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /لوحة المطور/ })).toBeTruthy();
   });
 
   async function startGeneration() {
@@ -223,8 +223,8 @@ describe('Home Try-On workflow', () => {
     render(createElement(Home));
 
     fireEvent.click(screen.getByRole('button', { name: 'متجري' }));
-    fireEvent.click(await screen.findByRole('button', { name: /إعدادات الإعلان/ }));
-    await screen.findByText('عدّل شكل الإعلان عند الحاجة');
+    fireEvent.click(await screen.findByRole('button', { name: /بيانات متجري/ }));
+    await screen.findByText('بيانات متجري ووضوح الشاشة');
     fireEvent.click(screen.getByRole('button', { name: /بيانات المركز والهوية/ }));
     const inputs = document.querySelectorAll<HTMLInputElement>('input[type="file"]');
     fireEvent.change(inputs[0], { target: { files: [new File(['logo'], 'trend-logo.png', { type: 'image/png' })] } });
@@ -250,32 +250,24 @@ describe('Home Try-On workflow', () => {
   it('يبقي مدخل لوحة المطور المحمية متاحاً من الإعدادات في التطبيق الكامل', async () => {
     render(createElement(Home));
     fireEvent.click(screen.getByRole('button', { name: 'متجري' }));
-    fireEvent.click(await screen.findByRole('button', { name: /إعدادات الإعلان/ }));
-    await screen.findByText('عدّل شكل الإعلان عند الحاجة');
+    fireEvent.click(await screen.findByRole('button', { name: /بيانات متجري/ }));
+    await screen.findByText('بيانات متجري ووضوح الشاشة');
     fireEvent.click(screen.getByRole('button', { name: /المساعدة والتطبيق/ }));
     expect(await screen.findByRole('button', { name: 'فتح لوحة المطور المحمية' })).toBeTruthy();
   });
 
-  it('يعيد توليد الإعلان النهائي بإعدادات القالب المعدلة من دون تكرار طلب Try-On', async () => {
+  it('يفتح بيانات المتجر من متجري دون استدعاء أي مزود سحابي', async () => {
     mutateAsync.mockRejectedValue(new Error('لا يوجد مزود مفعّل'));
     await startGeneration();
     await screen.findByRole('button', { name: 'إعادة توليد بالتغييرات الجديدة' });
     const requestsBefore = mutateAsync.mock.calls.length;
 
+    // أدوات القالب (الشارات وغيرها) انتقلت بجوار أدواتها في ورقة «تعديل الإعلان» في وضع الاستوديو الإنتاجي،
+    // لذلك نتحقق هنا من أن «بيانات متجري» تحفظ على الجهاز ولا تستدعي أي مزود سحابي.
     fireEvent.click(screen.getByRole('button', { name: 'متجري' }));
-    fireEvent.click(await screen.findByRole('button', { name: /إعدادات الإعلان/ }));
-    fireEvent.click(await screen.findByRole('button', { name: /شارات العرض/ }));
-    fireEvent.click(await screen.findByRole('button', { name: 'بدون' }));
+    fireEvent.click(await screen.findByRole('button', { name: /بيانات متجري/ }));
+    await screen.findByText('بيانات متجري ووضوح الشاشة');
     fireEvent.click(screen.getByRole('button', { name: 'العودة إلى الإنشاء' }));
-    renderAd.mockClear();
-    fireEvent.click(screen.getByRole('button', { name: 'إعادة توليد بالتغييرات الجديدة' }));
-
-    await waitFor(() => expect(renderAd).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({ badgeType: 'none', badgeTypes: [] }),
-      'blob:transparent-garment',
-      expect.anything()
-    ));
     expect(mutateAsync.mock.calls).toHaveLength(requestsBefore);
   });
 

@@ -4,40 +4,48 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import StoreHome from '../client/src/components/StoreHome';
 
-describe('تبويب «متجري» الموحد', () => {
-  it('يعرض مداخل القائد والإعدادات والرسائل وحول التطبيق', () => {
-    render(<StoreHome showAssistant showMessages onOpen={vi.fn()} />);
-    expect(screen.getByText('متجري')).toBeTruthy();
-    expect(screen.getByText('القائد المحلي')).toBeTruthy();
-    expect(screen.getByText('إعدادات الإعلان')).toBeTruthy();
-    expect(screen.getByText('رسائل المشروع')).toBeTruthy();
-    expect(screen.getByText('حول التطبيق')).toBeTruthy();
+function renderStore(props: Partial<Parameters<typeof StoreHome>[0]> = {}) {
+  const onOpen = vi.fn();
+  render(<StoreHome showAssistant showMessages showDeveloper onOpen={onOpen} {...props} />);
+  return onOpen;
+}
+
+describe('صفحة «متجري» الموحدة', () => {
+  it('تعرض كل المداخل: القائد، الدفعات، البيانات، الرسائل، حول، والمطور', () => {
+    renderStore();
+    for (const label of ['متجري', 'القائد المحلي', 'دفعات الإعلانات', 'بيانات متجري', 'رسائل المشروع', 'حول التطبيق', 'لوحة المطور']) {
+      expect(screen.getByText(label)).toBeTruthy();
+    }
     cleanup();
   });
 
-  it('يفتح القائد المحلي عند الضغط على مدخله', () => {
-    const onOpen = vi.fn();
-    render(<StoreHome showAssistant showMessages onOpen={onOpen} />);
+  it('يفتح القائد والدفعات وبيانات المتجر من مداخلها', () => {
+    const onOpen = renderStore();
     fireEvent.click(screen.getByText('القائد المحلي'));
     expect(onOpen).toHaveBeenCalledWith('assistant');
+    fireEvent.click(screen.getByText('دفعات الإعلانات'));
+    expect(onOpen).toHaveBeenCalledWith('batch');
+    fireEvent.click(screen.getByText('بيانات متجري'));
+    expect(onOpen).toHaveBeenCalledWith('settings');
     cleanup();
   });
 
-  it('يفتح الإعدادات وحول التطبيق من مداخلهما', () => {
-    const onOpen = vi.fn();
-    render(<StoreHome showAssistant showMessages onOpen={onOpen} />);
-    fireEvent.click(screen.getByText('إعدادات الإعلان'));
-    expect(onOpen).toHaveBeenCalledWith('settings');
+  it('يفتح حول التطبيق ولوحة المطور', () => {
+    const onOpen = renderStore();
     fireEvent.click(screen.getByText('حول التطبيق'));
     expect(onOpen).toHaveBeenCalledWith('about');
+    fireEvent.click(screen.getByText('لوحة المطور'));
+    expect(onOpen).toHaveBeenCalledWith('developer');
     cleanup();
   });
 
-  it('يخفي القائد والرسائل في الأوضاع المحدودة', () => {
-    render(<StoreHome showAssistant={false} showMessages={false} onOpen={vi.fn()} />);
+  it('يخفي القائد والرسائل والمطور في الأوضاع المحدودة', () => {
+    renderStore({ showAssistant: false, showMessages: false, showDeveloper: false });
     expect(screen.queryByText('القائد المحلي')).toBeNull();
+    expect(screen.queryByText('دفعات الإعلانات')).toBeNull();
     expect(screen.queryByText('رسائل المشروع')).toBeNull();
-    expect(screen.getByText('إعدادات الإعلان')).toBeTruthy();
+    expect(screen.queryByText('لوحة المطور')).toBeNull();
+    expect(screen.getByText('بيانات متجري')).toBeTruthy();
     cleanup();
   });
 });

@@ -183,7 +183,6 @@ export default function UserTemplateSettings({
   onPrepareLocalTools,
 }: UserTemplateSettingsProps) {
   const { theme, setTheme } = useOptionalTheme();
-  const [sectionFilter, setSectionFilter] = useState<SettingsSection>('all');
   const [artworkError, setArtworkError] = useState('');
   const [isSaved, setIsSaved] = useState(false);
   const [openCard, setOpenCard] = useState<SettingsCardKey>('identity');
@@ -349,13 +348,7 @@ export default function UserTemplateSettings({
     setShowCatInput(false);
   };
 
-  const shouldShow = (cardKey: SettingsCardKey) => {
-    if (sectionFilter === 'all') return true;
-    if (sectionFilter === 'store') return cardKey === 'identity';
-    if (sectionFilter === 'appearance') return ['size', 'theme', 'studio', 'badges', 'elements', 'display'].includes(cardKey);
-    if (sectionFilter === 'system') return cardKey === 'help' || cardKey === 'data';
-    return true;
-  };
+  const shouldShow = (_cardKey: SettingsCardKey) => true;
 
   return (
     <section className="space-y-4" dir="rtl">
@@ -364,70 +357,10 @@ export default function UserTemplateSettings({
         <span className="mb-3 inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
           <Settings2 size={15} /> إعدادات المتجر والتطبيق
         </span>
-        <h2 className="text-2xl font-black text-foreground">عدّل شكل الإعلان عند الحاجة</h2>
+        <h2 className="text-2xl font-black text-foreground">بيانات متجري ووضوح الشاشة</h2>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">
-          بياناتك الأساسية تُحفظ على هذا الجهاز وتدخل تلقائياً في توليد نصوص واتساب وقوالب الإعلانات دون الحاجة لإعادة كتابتها.
+          بياناتك الأساسية تُحفظ على هذا الجهاز وتدخل تلقائياً في النصوص والقوالب. إعدادات شكل الإعلان (النمط، المقاس، الشارات، عناصر القالب) تجدها بجوار أدواتها في ورقة «تعديل الإعلان» داخل الاستوديو.
         </p>
-
-        {/* أزرار التبويبات للتنقل السريع المريح في الهاتف */}
-        <div className="mt-5 grid grid-cols-4 gap-1.5 rounded-2xl bg-secondary/40 p-1.5">
-          <button
-            type="button"
-            onClick={() => setSectionFilter('all')}
-            className={`flex items-center justify-center rounded-xl py-2 text-xs font-black transition active:scale-95 ${
-              sectionFilter === 'all'
-                ? 'bg-primary text-primary-foreground shadow-sm'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            الكل
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setSectionFilter('store');
-              setOpenCard('identity');
-            }}
-            className={`flex items-center justify-center gap-1 rounded-xl py-2 text-xs font-black transition active:scale-95 ${
-              sectionFilter === 'store'
-                ? 'bg-primary text-primary-foreground shadow-sm'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            <Store size={14} />
-            المركز
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setSectionFilter('appearance');
-              setOpenCard('theme');
-            }}
-            className={`flex items-center justify-center gap-1 rounded-xl py-2 text-xs font-black transition active:scale-95 ${
-              sectionFilter === 'appearance'
-                ? 'bg-primary text-primary-foreground shadow-sm'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            <Palette size={14} />
-            المظهر
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setSectionFilter('system');
-              setOpenCard('help');
-            }}
-            className={`flex items-center justify-center gap-1 rounded-xl py-2 text-xs font-black transition active:scale-95 ${
-              sectionFilter === 'system'
-                ? 'bg-primary text-primary-foreground shadow-sm'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            <Wrench size={14} />
-            النظام
-          </button>
-        </div>
       </div>
 
       {/* بطاقة بيانات المركز والهوية */}
@@ -691,72 +624,6 @@ export default function UserTemplateSettings({
       )}
 
       {/* بطاقة المقاس ومنصة النشر */}
-      {shouldShow('size') && (
-        <SettingsCard
-          id="size"
-          icon={MonitorSmartphone}
-          title="المقاس ومنصة النشر"
-          summary={sizeOptions.find(option => option.value === settings.size)?.subtitle || 'اختر المقاس المناسب'}
-          open={openCard === 'size'}
-          onToggle={() => setCard('size')}
-        >
-          <div className="grid grid-cols-2 gap-3">
-            {sizeOptions.map(option => (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => updateSettings({ ...settings, size: option.value })}
-                className={`rounded-2xl border p-4 text-right transition active:scale-[.99] ${
-                  settings.size === option.value ? 'border-primary bg-white shadow-sm' : 'border-transparent bg-white/70 text-muted-foreground'
-                }`}
-              >
-                <span className="block text-sm font-black">{option.title}</span>
-                <span className="mt-1 block text-xs">{option.subtitle}</span>
-              </button>
-            ))}
-          </div>
-        </SettingsCard>
-      )}
-
-      {/* بطاقة نمط الإعلان */}
-      {shouldShow('theme') && (
-        <SettingsCard
-          id="theme"
-          icon={Palette}
-          title="نمط الإعلان"
-          summary={`${selectedTheme.title}: ${selectedTheme.description}`}
-          open={openCard === 'theme'}
-          onToggle={() => setCard('theme')}
-        >
-          <p className="mb-3 text-xs leading-5 text-muted-foreground">
-            اختر أسلوباً بصرياً واحداً. لا يغير النمط المقاس أو النصوص أو مواضع العناصر، ويظل فحص الجودة المحلي فعالاً قبل الحفظ.
-          </p>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {TEMPLATE_THEME_LIST.map(theme => {
-              const selected = selectedTheme.id === theme.id;
-              return (
-                <button
-                  key={theme.id}
-                  type="button"
-                  onClick={() => updateSettings({ ...settings, visualTheme: theme.id as TemplateVisualTheme })}
-                  className="rounded-2xl border p-3 text-right transition active:scale-[.99]"
-                  style={{ backgroundColor: theme.palette.background, borderColor: selected ? theme.palette.primary : 'rgba(42,40,101,.12)' }}
-                  aria-pressed={selected}
-                >
-                  <span className="flex items-center gap-2">
-                    <span className="h-7 w-7 rounded-full border border-primary/10" style={{ backgroundColor: theme.palette.accent }} />
-                    <span className="text-sm font-black" style={{ color: theme.palette.primary }}>{theme.title}</span>
-                    {selected && <Check size={15} style={{ color: theme.palette.primary }} />}
-                  </span>
-                  <span className="mt-1 block text-[11px] leading-5" style={{ color: theme.palette.muted }}>{theme.description}</span>
-                </button>
-              );
-            })}
-          </div>
-        </SettingsCard>
-      )}
-
-      {/* بطاقة وضوح الشاشة (التباين المرتفع) */}
       {shouldShow('display') && (
         <SettingsCard
           id="display"
@@ -783,110 +650,6 @@ export default function UserTemplateSettings({
       )}
 
       {/* بطاقة استديو المنتج */}
-      {shouldShow('studio') && (
-        <SettingsCard
-          id="studio"
-          icon={Sparkles}
-          title="استديو المنتج"
-          summary="خلفية وظل محليان داخل منطقة المنتج"
-          open={openCard === 'studio'}
-          onToggle={() => setCard('studio')}
-        >
-          <p className="mb-3 text-xs leading-5 text-muted-foreground">هذه إضافات رسم محلية داخل القالب؛ لا تولّد صورة جديدة ولا ترسل صورة القطعة إلى الإنترنت.</p>
-          <div className="grid grid-cols-2 gap-2">
-            {backdropOptions.map(option => (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => updateSettings({ ...settings, productBackdrop: option.value })}
-                className={`rounded-xl border p-3 text-right transition active:scale-[.99] ${
-                  (settings.productBackdrop || 'auto') === option.value ? 'border-primary bg-white text-primary shadow-sm' : 'border-transparent bg-white/70 text-muted-foreground'
-                }`}
-              >
-                <span className="block text-xs font-black">{option.title}</span>
-                <span className="mt-1 block text-xs">{option.detail}</span>
-              </button>
-            ))}
-          </div>
-          <p className="mb-2 mt-4 text-xs font-black text-primary">ظل المنتج</p>
-          <div className="grid grid-cols-3 gap-2">
-            {shadowOptions.map(option => (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => updateSettings({ ...settings, productShadow: option.value })}
-                className={`rounded-xl px-3 py-2 text-xs font-black transition active:scale-[.99] ${
-                  (settings.productShadow || 'soft') === option.value ? 'bg-primary text-white' : 'bg-white text-primary shadow-sm'
-                }`}
-              >
-                {option.title}
-              </button>
-            ))}
-          </div>
-        </SettingsCard>
-      )}
-
-      {/* بطاقة شارات العرض */}
-      {shouldShow('badges') && (
-        <SettingsCard
-          id="badges"
-          icon={Tag}
-          title="شارات العرض"
-          summary={selectedBadges.length ? `${selectedBadges.length} شارات ظاهرة أعلى الإعلان` : 'لا توجد شارات مختارة'}
-          open={openCard === 'badges'}
-          onToggle={() => setCard('badges')}
-        >
-          <p className="mb-3 text-xs leading-5 text-muted-foreground">اختر حتى ثلاث شارات. يضعها القالب في صف ثابت أعلى الإعلان حتى لا تغطي الملابس أو السعر.</p>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => updateSettings({ ...settings, badgeTypes: [], badgeType: 'none', badgeText: '' })}
-              className={`rounded-xl px-3 py-2 text-xs font-black ${selectedBadges.length === 0 ? 'bg-primary text-white' : 'bg-white text-primary shadow-sm'}`}
-            >
-              بدون
-            </button>
-            {badgeOptions.filter(option => option.value !== 'none').map(option => (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => toggleBadge(option.value as Exclude<TemplateBadgeType, 'none'>)}
-                className={`rounded-xl px-3 py-2 text-xs font-black ${selectedBadges.includes(option.value as Exclude<TemplateBadgeType, 'none'>) ? 'bg-primary text-white' : 'bg-white text-primary shadow-sm'}`}
-              >
-                {option.title}
-              </button>
-            ))}
-          </div>
-          {selectedBadges.length === 1 && (
-            <input
-              value={settings.badgeText}
-              onChange={event => updateSettings({ ...settings, badgeText: event.target.value })}
-              className="mt-3 h-11 w-full rounded-xl border border-stone-200 bg-white px-3 text-sm font-bold"
-              placeholder="نص مخصص للشارة الوحيدة"
-            />
-          )}
-          {selectedBadges.length > 1 && <p className="mt-3 text-xs font-bold text-muted-foreground">تستخدم الشارات المتعددة عناوينها الافتراضية كي تبقى واضحة داخل الإعلان.</p>}
-        </SettingsCard>
-      )}
-
-      {/* بطاقة عناصر الإعلان الظاهرة */}
-      {shouldShow('elements') && (
-        <SettingsCard
-          id="elements"
-          icon={Palette}
-          title="عناصر الإعلان الظاهرة"
-          summary={`${visibleCount} من ${toggles.length} عناصر مفعّلة`}
-          open={openCard === 'elements'}
-          onToggle={() => setCard('elements')}
-        >
-          <div className="space-y-2">
-            {toggles.map(item => (
-              <ToggleRow key={item.key} item={item} active={settings[item.key]} onToggle={() => setToggle(item.key)} />
-            ))}
-          </div>
-        </SettingsCard>
-      )}
-
-      {/* بطاقة بيانات الجهاز والمسح */}
       {shouldShow('data') && (
         <SettingsCard
           id="data"

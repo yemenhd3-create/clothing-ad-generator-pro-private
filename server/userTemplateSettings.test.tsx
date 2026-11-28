@@ -55,30 +55,24 @@ describe('طبقات هوية المتجر في الإعدادات', () => {
     await waitFor(() => expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ showFooterArtwork: true, footerArtwork: 'data:image/jpeg;base64,user-brand', showStoreLogo: true })));
   });
 
-  it('يسمح باختيار حتى ثلاث شارات مع تأكيد حفظ واضح للإعدادات', () => {
-    const onChange = vi.fn();
-    render(<ThemeProvider switchable><UserTemplateSettings settings={DEFAULT_TEMPLATE_SETTINGS} onChange={onChange} onBack={vi.fn()} onAbout={vi.fn()} /></ThemeProvider>);
+  it('يبقي تأكيد الحفظ واضحاً بعد نقل بطاقات القالب بجوار أدواتها', () => {
+    render(<ThemeProvider switchable><UserTemplateSettings settings={DEFAULT_TEMPLATE_SETTINGS} onChange={vi.fn()} onBack={vi.fn()} onAbout={vi.fn()} /></ThemeProvider>);
 
-    fireEvent.click(screen.getByRole('button', { name: /شارات العرض/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'جديد' }));
-    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ badgeTypes: ['new'] }));
-
+    expect(screen.queryByRole('button', { name: /شارات العرض/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'حفظ الإعدادات' }));
     expect(screen.getByRole('button', { name: 'تم حفظ الإعدادات على هذا الهاتف' })).toBeTruthy();
   });
 
-  it('يحفظ خلفية الاستديو وظل المنتج كإعدادات محلية اختيارية', () => {
-    const onChange = vi.fn();
-    const { rerender } = render(<ThemeProvider switchable><UserTemplateSettings settings={DEFAULT_TEMPLATE_SETTINGS} onChange={onChange} onBack={vi.fn()} onAbout={vi.fn()} /></ThemeProvider>);
+  it('لا يعرض بطاقات الاستديو والقالب لأنها انتقلت بجوار أدواتها في ورقة التعديل', () => {
+    render(<ThemeProvider switchable><UserTemplateSettings settings={DEFAULT_TEMPLATE_SETTINGS} onChange={vi.fn()} onBack={vi.fn()} onAbout={vi.fn()} /></ThemeProvider>);
 
-    fireEvent.click(screen.getByRole('button', { name: /استديو المنتج/ }));
-    fireEvent.click(screen.getByRole('button', { name: /دافئ/ }));
-    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ productBackdrop: 'warm' }));
-
-    const withWarmBackdrop = onChange.mock.calls.at(-1)?.[0];
-    rerender(<ThemeProvider switchable><UserTemplateSettings settings={withWarmBackdrop} onChange={onChange} onBack={vi.fn()} onAbout={vi.fn()} /></ThemeProvider>);
-    fireEvent.click(screen.getByRole('button', { name: 'ظل ثابت' }));
-    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ productBackdrop: 'warm', productShadow: 'grounded' }));
+    expect(screen.queryByRole('button', { name: /استديو المنتج/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /نمط الإعلان/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /عناصر الإعلان الظاهرة/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /المقاس ومنصة النشر/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /بيانات المركز والهوية/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /شاشة أوضح/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /المساعدة والتطبيق/ })).toBeTruthy();
   });
 
   it('يعرض قائمة اختبار الهاتف المختصرة من المساعدة عند طلبها فقط', () => {

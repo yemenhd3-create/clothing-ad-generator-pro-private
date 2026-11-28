@@ -18,6 +18,7 @@ const OverlayUndoVisualCheck = lazy(() => import('./components/OverlayUndoVisual
 const AdDetailsFormVisualCheck = lazy(() => import('./components/AdDetailsFormVisualCheck'));
 const StudioSheetVisualCheck = lazy(() => import('./components/StudioSheetVisualCheck'));
 const StoreNavVisualCheck = lazy(() => import('./components/StoreNavVisualCheck'));
+const StoreFullVisualCheck = lazy(() => import('./components/StoreFullVisualCheck'));
 const SharePanelVisualCheck = lazy(() => import('./components/SharePanelVisualCheck'));
 const PersonalAccessGate = lazy(() => import('./components/PersonalAccessGate'));
 const AuthenticatedApplication = lazy(() => import('./components/AuthenticatedApplication'));
@@ -74,6 +75,9 @@ function PersonalHome() {
   }
   if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('store-nav-check')) {
     return <Suspense fallback={<LoadingScreen text="جارٍ تجهيز معاينة التطبيق…" />}><StoreNavVisualCheck /></Suspense>;
+  }
+  if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('store-full-check')) {
+    return <Suspense fallback={<LoadingScreen text="جارٍ تجهيز معاينة التطبيق…" />}><StoreFullVisualCheck /></Suspense>;
   }
   if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('studio-sheet-check')) {
     return <Suspense fallback={<LoadingScreen text="جارٍ تجهيز معاينة أدوات التعديل…" />}><StudioSheetVisualCheck /></Suspense>;
