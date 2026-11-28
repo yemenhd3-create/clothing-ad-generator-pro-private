@@ -25,6 +25,21 @@ export const MARKETING_TEXT_TONE_LABELS: Record<MarketingTextTone, string> = {
   playful: 'مرح ومبهج',
 };
 
+export const MARKETING_TEXT_TONE_GUIDANCE: Record<MarketingTextTone, string> = {
+  exciting: 'حماسية عالية وطاقة واضحة: أفعال قوية ولمسة استعجال لطيفة دون مبالغة.',
+  persuasive: 'واثقة ومقنعة: تركّز على القيمة والفائدة وتطمئن الزبونة.',
+  formal: 'رسمية أنيقة: عبارات مهذبة وراقية بلا مبالغة ولا عفوية زائدة.',
+  playful: 'مرحة وخفيفة: روح دعابة لطيفة مع بقاء المعنى واضحاً.',
+};
+
+/** جملة الوصف الافتراضية حسب النبرة عندما لا يوجد عنوان من المستخدم. */
+const TONE_DESCRIPTION_LEADS: Record<MarketingTextTone, string> = {
+  exciting: 'قطعة تخطف الأنظار وتشعل حماس إطلالتكِ.',
+  persuasive: 'بتصميم راقٍ وتفاصيل تمنحكِ إطلالة متألقة.',
+  formal: 'بتصميم أنيق يليق بذوقكِ الرفيع وحضوركِ المميز.',
+  playful: 'بتصميم مرح يضيف لمسة سعيدة لإطلالتكِ اليومية.',
+};
+
 export const MARKETING_TEXT_LENGTH_LABELS: Record<MarketingTextLength, string> = {
   concise: 'مختصر (2-3 أسطر)',
   short: 'أساسي (5-6 أسطر)',
@@ -318,6 +333,10 @@ ${preferences.emphasis === 'featured' && preferences.length !== 'concise' ? '[ف
 ${preferences.length === 'concise' ? '[السعر مباشرة]' : '[جملة وصف واحدة موجزة]\n[المزايا - إن طُلبت في نوع الطول]\n[السعر مع السعر القديم مشطوباً إن وُجد]\n[الكمية / التوفر]'}
 [دعوة صريحة للطلب]
 
+كتلة النبرة المطلوبة (${MARKETING_TEXT_TONE_LABELS[preferences.tone]}):
+- ${MARKETING_TEXT_TONE_GUIDANCE[preferences.tone]}
+- اكتب الرسالة كلها بهذه النبرة ما لم تتعارض مع قاعدة صريحة أخرى.
+
 كتلة الحملة (${MARKETING_TEXT_CAMPAIGN_LABELS[preferences.campaign]}):
 - النبرة: ${campaign.tone}
 - أمثلة الخطّافات المقترحة: ${campaign.hooks.map(h => `«${h}»`).join(' أو ')}
@@ -438,7 +457,7 @@ export function generateLocalMarketingText(
   const divider = preferences.emphasis === 'featured' ? '━━━━━━━━━━' : '';
 
   // 3. جملة الوصف
-  const descLead = headline ? `${product} — ${headline}` : `${product} بتصميم راقٍ وتفاصيل تمنحكِ إطلالة متألقة.`;
+  const descLead = headline ? `${product} — ${headline}` : `${product} ${TONE_DESCRIPTION_LEADS[preferences.tone] || TONE_DESCRIPTION_LEADS.persuasive}`;
   const descLine = preferences.emphasis === 'featured' ? `_${descLead}_` : descLead;
 
   // 4. المزايا والألوان حسب الطول

@@ -49,14 +49,27 @@ describe('لوحة النص التسويقي السريع (مسار صورتي �
     });
   });
 
-  it('زر خيارات يعرض الحقول المنفصلة ويخفيها عند الضغط مجدداً', () => {
+  it('زر «المزيد» يعرض شرائح الأسلوب والحقول المنفصلة ويخفيها عند الضغط مجدداً', () => {
     renderPanel(buildDetails());
-    fireEvent.click(screen.getByText('خيارات'));
+    fireEvent.click(screen.getByText('المزيد'));
+    expect(screen.getByText('الأسلوب والنبرة:')).toBeTruthy();
+    expect(screen.getByText('طول النص:')).toBeTruthy();
+    expect(screen.getByText('الحملة:')).toBeTruthy();
+    expect(screen.getByText('التنسيق:')).toBeTruthy();
     expect(screen.getByPlaceholderText('مثال: فستان سهرة أحمر')).toBeTruthy();
     expect(screen.getByPlaceholderText('5000')).toBeTruthy();
     expect(screen.getByPlaceholderText('77xxxxxxx')).toBeTruthy();
-    fireEvent.click(screen.getByText('إخفاء الخيارات'));
+    fireEvent.click(screen.getByText('إخفاء'));
     expect(screen.queryByPlaceholderText('مثال: فستان سهرة أحمر')).toBeNull();
+  });
+
+  it('شريحة النبرة ترسل الاختيار ضمن تفضيلات التسويق', () => {
+    const props = renderPanel(buildDetails());
+    fireEvent.click(screen.getByText('المزيد'));
+    fireEvent.click(screen.getByText('مرح ومبهج'));
+    expect(props.onChange).toHaveBeenCalledWith({
+      marketingPreferences: { ...DEFAULT_MARKETING_TEXT_PREFERENCES, tone: 'playful' },
+    });
   });
 
   it('زر التوليد يستدعي onGenerate بالصيغة الأولى', () => {

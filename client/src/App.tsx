@@ -16,6 +16,7 @@ const CropSuggestionVisualCheck = lazy(() => import('./components/CropSuggestion
 const ImageEnhanceVisualCheck = lazy(() => import('./components/ImageEnhanceVisualCheck'));
 const OverlayUndoVisualCheck = lazy(() => import('./components/OverlayUndoVisualCheck'));
 const AdDetailsFormVisualCheck = lazy(() => import('./components/AdDetailsFormVisualCheck'));
+const StudioSheetVisualCheck = lazy(() => import('./components/StudioSheetVisualCheck'));
 const SharePanelVisualCheck = lazy(() => import('./components/SharePanelVisualCheck'));
 const PersonalAccessGate = lazy(() => import('./components/PersonalAccessGate'));
 const AuthenticatedApplication = lazy(() => import('./components/AuthenticatedApplication'));
@@ -69,6 +70,9 @@ function PersonalHome() {
   }
   if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('image-quality-check')) {
     return <Suspense fallback={<LoadingScreen text="جارٍ تجهيز معاينة الفحص…" />}><ImageQualityVisualCheck /></Suspense>;
+  }
+  if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('studio-sheet-check')) {
+    return <Suspense fallback={<LoadingScreen text="جارٍ تجهيز معاينة أدوات التعديل…" />}><StudioSheetVisualCheck /></Suspense>;
   }
   if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('ad-details-form-check')) {
     return <Suspense fallback={<LoadingScreen text="جارٍ تجهيز معاينة النموذج…" />}><AdDetailsFormVisualCheck /></Suspense>;

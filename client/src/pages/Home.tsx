@@ -58,6 +58,7 @@ import type { DesignBenchmark, DesignQualityFingerprint, DesignRegression } from
 import {
   BadgeCheck,
   Check,
+  ChevronDown,
   ImagePlus,
   Images,
   LoaderCircle,
@@ -1419,6 +1420,9 @@ export default function Home({ friendTestMode = false }: { friendTestMode?: bool
                   onImageRemove={handleImageRemove}
                 />
                 <p className="mt-3 text-center text-[11px] leading-5 text-muted-foreground">ارفع فقط صوراً تملك حق استخدامها. الصور تُعالج على جهازك ولا تُنشر دون إذنك.</p>
+                <button type="button" onClick={() => { setQuickCopyMode(true); setCurrentStep('details'); }} className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border border-primary/15 bg-white px-4 py-3 text-sm font-black text-primary shadow-sm transition active:scale-[0.98]">
+                  <MessageSquareText size={18} /> صورتي جاهزة — أريد نصاً تسويقياً فقط
+                </button>
               </div>
             )}
           </section>
@@ -1427,9 +1431,13 @@ export default function Home({ friendTestMode = false }: { friendTestMode?: bool
         {activeView === 'create' && currentStep === 'details' && (
           <section className="reference-card p-5 sm:p-7">
             <div className="mb-6 flex gap-4 rounded-[22px] border border-[#e9e5ef] bg-white p-3 shadow-sm">
-              <img src={productImage} alt="صورة القطعة المختارة" className="h-16 w-16 rounded-xl object-cover" />
+              {productImage ? (
+                <img src={productImage} alt="صورة القطعة المختارة" className="h-16 w-16 rounded-xl object-cover" />
+              ) : (
+                <span className="flex h-16 w-16 items-center justify-center rounded-xl bg-primary/10 text-primary"><MessageSquareText size={26} /></span>
+              )}
               <div className="min-w-0 flex-1">
-                <span className="text-xs font-bold text-primary">الصورة جاهزة</span>
+                <span className="text-xs font-bold text-primary">{productImage ? 'الصورة جاهزة' : 'بدون صورة — نص فقط'}</span>
                 <h2 className="mt-1 text-xl font-black text-foreground">{quickCopyMode ? 'نص تسويقي سريع' : 'بيانات الإعلان'}</h2>
                 <p className="mt-1 text-xs leading-5 text-muted-foreground">{quickCopyMode ? 'بدون تفريغ خلفية وبدون تصميم. يكفي اسم المنتج، واضغط زر النص.' : 'يكفي اسم المنتج والسعر إن وجدا. أضف تفاصيل أكثر فقط إذا احتجت.'}</p>
               </div>
@@ -1504,7 +1512,7 @@ export default function Home({ friendTestMode = false }: { friendTestMode?: bool
               {!isGenerating && generatedAd && WARDROBE_ROOM_MODE && (
                 <div className="flex flex-col" style={{ height: '100%', minHeight: 0 }} aria-label="مساحة عمل غرفة الملابس">
                   <div className="relative flex flex-1 flex-col" style={{ minHeight: 0 }} aria-label="القالب ثابت وأدوات عائمة" onPointerDown={handleWardrobeWorkspacePointerDown}>
-                    <div className="flex items-center justify-between gap-2 px-1 pb-2"><button type="button" onClick={returnToImagePicker} className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-primary/15 bg-white px-2 text-[11px] font-black text-primary active:scale-95"><ArrowRight size={15} />صورة جديدة</button><span className="text-[11px] font-bold text-muted-foreground">اضغط أداة واحدة</span></div>
+                    <div className="flex items-center justify-between gap-2 px-1 pb-2"><button type="button" onClick={returnToImagePicker} className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-primary/15 bg-white px-2 text-[11px] font-black text-primary active:scale-95"><ArrowRight size={15} />صورة جديدة</button><span className="text-[11px] font-bold text-muted-foreground">المعاينة جاهزة؛ عدّلها أو شاركها</span></div>
                     <div className="flex flex-1 items-center justify-center" style={{ minHeight: 0 }} aria-label="معاينة الإعلان داخل مساحة الهاتف"><img src={generatedAd} alt="معاينة قالب غرفة الملابس" className="mx-auto rounded-2xl border border-stone-100 bg-stone-50 object-contain shadow-sm" style={{ maxHeight: '100%', maxWidth: '100%', width: 'auto', height: 'auto' }} /></div>
                     {activeWardrobeTool && <WardrobeToolPanel tool={activeWardrobeTool} dynamicTemplates={dynamicTemplates} settings={templateSettings} details={adDetails} savedMarketingPreferences={merchantProfile.marketingPreferences} disabled={isGenerating} isMarketingGenerating={marketingTextMutation.isPending} onClose={() => setActiveWardrobeTool(null)} onChange={handleStudioAppearanceChange} onMarketingChange={handleMarketingDetailsChange} onGenerateMarketing={generateWardrobeMarketingText} onScaleCommit={handleProductScaleCommit} onRefine={() => { setActiveWardrobeTool(null); setIsRefinementStudioOpen(true); }} />}
                     <WardrobeToolBar activeTool={activeWardrobeTool} onTool={tool => setActiveWardrobeTool(current => current === tool ? null : tool)} onDownload={handleDownload} onShareImage={() => void handleShareImageOnly()} onShareWhatsApp={() => void handleWhatsApp()} />
@@ -1606,19 +1614,87 @@ function ProductScaleControl({ scale, disabled, onCommit }: { scale: number; dis
   </section>;
 }
 
-function WardrobeToolBar({ activeTool, onTool, onDownload, onShareImage, onShareWhatsApp }: { activeTool: WardrobeTool; onTool: (tool: Exclude<WardrobeTool, null>) => void; onDownload: () => void; onShareImage: () => void; onShareWhatsApp: () => void }) {
-  const tools: Array<{ id: Exclude<WardrobeTool, null>; label: string; icon: React.ReactNode }> = [
-    { id: 'refine', label: 'تعديل', icon: <Wand2 size={17} /> },
-    { id: 'templates', label: 'قوالب', icon: <LayoutTemplate size={17} /> },
-    { id: 'adCopy', label: 'نصوص القالب', icon: <Sparkles size={17} className="text-amber-500" /> },
-    { id: 'size', label: 'حجم وموضع', icon: <SlidersHorizontal size={17} /> },
-    { id: 'backdrop', label: 'خلفية', icon: <Palette size={17} /> },
-    { id: 'shadow', label: 'عرض', icon: <Sparkles size={17} /> },
-    { id: 'format', label: 'مقاس', icon: <Maximize2 size={17} /> },
-    { id: 'overlay', label: 'عنوان', icon: <Pencil size={17} /> },
-    { id: 'marketing', label: 'نص واتساب', icon: <MessageSquareText size={17} /> },
-  ];
-  return <div className="shrink-0 border-t border-primary/10 bg-white pt-2"><div className="flex gap-2 pb-1" dir="rtl" style={{ overflowX: 'auto', scrollSnapType: 'x mandatory', WebkitOverflowScrolling: 'touch' }}>{tools.map(tool => <button key={tool.id} type="button" aria-pressed={activeTool === tool.id} onClick={() => onTool(tool.id)} className={`flex h-14 flex-col items-center justify-center gap-1 rounded-xl border text-xs font-black transition active:scale-95 ${activeTool === tool.id ? 'border-primary bg-primary text-primary-foreground shadow-sm' : 'border-primary/15 bg-white text-primary'}`} style={{ width: 62, flexShrink: 0, scrollSnapAlign: 'start', fontSize: 10 }}>{tool.icon}<span>{tool.label}</span></button>)}</div><div className="mt-2 grid grid-cols-3 gap-2"><button type="button" onClick={onDownload} className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-primary/20 bg-white px-2 text-[11px] font-black text-primary transition active:scale-95"><Send size={15} />تنزيل</button><button type="button" onClick={onShareImage} className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-primary/20 bg-white px-2 text-[11px] font-black text-primary transition active:scale-95"><Check size={15} />الصورة</button><button type="button" onClick={onShareWhatsApp} className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl bg-primary px-2 text-[11px] font-black text-primary-foreground shadow-sm transition active:scale-95"><MessageCircle size={15} />واتساب</button></div></div>;
+export type WardrobeToolGroup = { id: string; label: string; description: string; tools: Array<{ id: Exclude<WardrobeTool, null>; label: string; icon: string }> };
+
+export const WARDROBE_TOOL_GROUPS: WardrobeToolGroup[] = [
+  { id: 'look', label: 'القالب والمظهر', description: 'قوالب، خلفية، ظل، مقاس', tools: [
+    { id: 'templates', label: 'قوالب', icon: 'templates' },
+    { id: 'backdrop', label: 'خلفية', icon: 'backdrop' },
+    { id: 'shadow', label: 'ظل', icon: 'shadow' },
+    { id: 'format', label: 'مقاس', icon: 'format' },
+  ] },
+  { id: 'size', label: 'حجم القطعة وموضعها', description: 'تكبير وتحريك داخل الإعلان', tools: [
+    { id: 'size', label: 'حجم وموضع', icon: 'size' },
+  ] },
+  { id: 'overlay', label: 'النص والسعر على الصورة', description: 'كتابة وتحريك وتلوين مع تراجع وإعادة', tools: [
+    { id: 'overlay', label: 'عنوان', icon: 'overlay' },
+  ] },
+  { id: 'copy', label: 'النصوص التسويقية', description: 'نص القالب ونص واتساب الجاهز', tools: [
+    { id: 'adCopy', label: 'نصوص القالب', icon: 'adCopy' },
+    { id: 'marketing', label: 'نص واتساب', icon: 'marketing' },
+  ] },
+  { id: 'refine', label: 'تنقيح الصورة', description: 'تحسين الحواف وإعادة إزالة الخلفية', tools: [
+    { id: 'refine', label: 'تنقيح', icon: 'refine' },
+  ] },
+];
+
+function wardrobeToolIcon(icon: string): React.ReactNode {
+  switch (icon) {
+    case 'templates': return <LayoutTemplate size={18} />;
+    case 'backdrop': return <Palette size={18} />;
+    case 'shadow': return <Sparkles size={18} />;
+    case 'format': return <Maximize2 size={18} />;
+    case 'size': return <SlidersHorizontal size={18} />;
+    case 'overlay': return <Pencil size={18} />;
+    case 'adCopy': return <Sparkles size={18} className="text-amber-500" />;
+    case 'marketing': return <MessageSquareText size={18} />;
+    default: return <Wand2 size={18} />;
+  }
+}
+
+export function WardrobeToolBar({ activeTool, onTool, onDownload, onShareImage, onShareWhatsApp }: { activeTool: WardrobeTool; onTool: (tool: Exclude<WardrobeTool, null>) => void; onDownload: () => void; onShareImage: () => void; onShareWhatsApp: () => void }) {
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [expandedGroup, setExpandedGroup] = useState<string | null>(null);
+  const openTool = (tool: Exclude<WardrobeTool, null>) => {
+    setSheetOpen(false);
+    setExpandedGroup(null);
+    onTool(tool);
+  };
+  return <div className="shrink-0 border-t border-primary/10 bg-white pt-2" dir="rtl">
+    <button type="button" onClick={() => setSheetOpen(open => !open)} aria-expanded={sheetOpen} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-secondary text-sm font-black text-primary transition active:scale-[0.98]">
+      <Pencil size={17} /> تعديل الإعلان — كل الأدوات هنا
+    </button>
+    <div className="mt-2 grid grid-cols-2 gap-2">
+      <button type="button" onClick={onShareWhatsApp} className="inline-flex min-h-12 items-center justify-center gap-1 rounded-xl bg-primary px-2 text-xs font-black text-primary-foreground shadow-sm transition active:scale-95"><MessageCircle size={15} /> مشاركة واتساب</button>
+      <div className="grid grid-cols-2 gap-2">
+        <button type="button" onClick={onDownload} className="inline-flex min-h-12 items-center justify-center gap-1 rounded-xl border border-primary/20 bg-white px-2 text-[11px] font-black text-primary transition active:scale-95"><Send size={14} />تنزيل</button>
+        <button type="button" onClick={onShareImage} className="inline-flex min-h-12 items-center justify-center gap-1 rounded-xl border border-primary/20 bg-white px-2 text-[11px] font-black text-primary transition active:scale-95"><Check size={14} />الصورة</button>
+      </div>
+    </div>
+    {sheetOpen && <div role="dialog" aria-label="أدوات تعديل الإعلان" className="absolute inset-x-0 bottom-0 z-30 rounded-t-3xl border-t border-primary/15 bg-white p-4 shadow-2xl" style={{ maxHeight: '72%' }}>
+      <div className="mx-auto mb-3 h-1.5 w-11 rounded-full bg-primary/15" />
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <div><h3 className="text-base font-black text-primary">تعديل الإعلان</h3><p className="mt-0.5 text-[11px] text-muted-foreground">كل الأدوات في مكان واحد؛ افتح ما تحتاجه فقط.</p></div>
+        <button type="button" onClick={() => setSheetOpen(false)} aria-label="إغلاق أدوات التعديل" className="rounded-xl bg-secondary px-3 py-2 text-xs font-black text-primary">إغلاق</button>
+      </div>
+      <div className="space-y-1 overflow-y-auto" style={{ maxHeight: 'calc(72vh - 120px)' }}>
+        {WARDROBE_TOOL_GROUPS.map(group => {
+          const expanded = expandedGroup === group.id;
+          const single = group.tools.length === 1;
+          return <div key={group.id} className="rounded-2xl border border-primary/10">
+            <button type="button" aria-expanded={single ? undefined : expanded} onClick={() => { if (single) { openTool(group.tools[0].id); } else { setExpandedGroup(current => current === group.id ? null : group.id); } }} className="flex w-full items-center gap-3 p-3 text-right transition active:bg-primary/[0.03]">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">{wardrobeToolIcon(group.tools[0].icon)}</span>
+              <span className="min-w-0 flex-1"><span className="block text-sm font-black text-foreground">{group.label}</span><span className="mt-0.5 block text-[11px] text-muted-foreground">{group.description}</span></span>
+              {!single && <ChevronDown size={16} className={`shrink-0 text-primary transition ${expanded ? 'rotate-180' : ''}`} />}
+            </button>
+            {!single && expanded && <div className="grid grid-cols-2 gap-2 px-3 pb-3">
+              {group.tools.map(tool => <button key={tool.id} type="button" aria-pressed={activeTool === tool.id} onClick={() => openTool(tool.id)} className={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl border text-xs font-black transition active:scale-95 ${activeTool === tool.id ? 'border-primary bg-primary text-primary-foreground' : 'border-primary/15 bg-secondary text-primary'}`}>{wardrobeToolIcon(tool.icon)}{tool.label}</button>)}
+            </div>}
+          </div>;
+        })}
+      </div>
+    </div>}
+  </div>;
 }
 
 function WardrobeToolPanel({ tool, dynamicTemplates = [], settings, details, savedMarketingPreferences, disabled, isMarketingGenerating, onClose, onChange, onMarketingChange, onGenerateMarketing, onScaleCommit, onRefine }: { tool: Exclude<WardrobeTool, null>; dynamicTemplates?: DynamicTemplate[]; settings: TemplateSettings; details: AdDetails; savedMarketingPreferences?: Partial<MarketingTextPreferences>; disabled: boolean; isMarketingGenerating: boolean; onClose: () => void; onChange: (patch: StudioAppearancePatch) => void; onMarketingChange: (patch: Partial<AdDetails>) => void; onGenerateMarketing: (details: AdDetails, preferences: MarketingTextPreferences, variant: number) => Promise<{ text: string; source: string; message?: string }>; onScaleCommit: (value: number) => void; onRefine: () => void }) {
