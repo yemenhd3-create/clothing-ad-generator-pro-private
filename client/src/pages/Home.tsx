@@ -84,6 +84,7 @@ import {
   Wand2,
   LayoutTemplate,
   X,
+  Store,
   Download,
   RefreshCw,
 } from 'lucide-react';
@@ -95,6 +96,7 @@ const BatchWorkspace = React.lazy(() => import('@/components/BatchWorkspace'));
 const DeveloperWorkspace = React.lazy(() => import('@/components/DeveloperWorkspace'));
 const AdDetailsForm = React.lazy(() => import('@/components/AdDetailsForm'));
 const QuickMarketingCopyPanel = React.lazy(() => import('@/components/QuickMarketingCopyPanel'));
+import StoreHome from '@/components/StoreHome';
 const PersonalMessageCenter = React.lazy(() => import('@/components/PersonalMessageCenter'));
 const SharePanel = React.lazy(() => import('@/components/SharePanel'));
 const DesignQualityGateCard = React.lazy(() => import('@/components/DesignQualityGateCard'));
@@ -144,7 +146,7 @@ function isWorkflowStep(value: string | null): value is AdWorkflowStep {
   return value === 'upload' || value === 'details' || value === 'final';
 }
 
-type MainApplicationSection = 'create' | 'batch' | 'assistant' | 'settings';
+type MainApplicationSection = 'create' | 'batch' | 'assistant' | 'settings' | 'store';
 type ActiveView = MainApplicationSection | 'about' | 'developer' | 'messages';
 type VisualRepairStatus = 'idle' | 'repairing' | 'verified' | 'blocked' | 'failed' | 'undone';
 type WardrobeTool = 'backdrop' | 'templates' | 'shadow' | 'size' | 'format' | 'overlay' | 'marketing' | 'adCopy' | 'refine' | null;
@@ -157,7 +159,7 @@ type VisualRepairSnapshot = {
 };
 
 function isMainApplicationSection(value: ActiveView): value is MainApplicationSection {
-  return value === 'create' || value === 'batch' || value === 'assistant' || value === 'settings';
+  return value === 'create' || value === 'batch' || value === 'assistant' || value === 'settings' || value === 'store';
 }
 
 export default function Home({ friendTestMode = false }: { friendTestMode?: boolean }) {
@@ -1309,7 +1311,7 @@ export default function Home({ friendTestMode = false }: { friendTestMode?: bool
     <div className="reference-shell flex min-h-screen flex-col text-foreground" data-mobile-app-shell style={mobileShellStyle} dir="rtl">
       <header className="sticky top-0 z-20 border-b bg-white backdrop-blur-xl" style={{ backgroundColor: 'var(--card)' }}>
         <div className="mx-auto grid max-w-2xl grid-cols-[44px_minmax(0,1fr)_48px] items-center gap-3 px-4 py-3">
-          {WARDROBE_ROOM_MODE && currentStep === 'final' && activeView === 'create' ? <button type="button" onClick={returnToImagePicker} className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-primary/15 bg-white text-primary shadow-sm transition active:scale-95" aria-label="اختيار صورة جديدة"><ArrowRight size={20} /></button> : friendTestMode || WARDROBE_ROOM_MODE ? <span className="h-11 w-11" aria-hidden="true" /> : <button type="button" onClick={() => setActiveView('messages')} className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-primary/15 bg-white text-primary shadow-sm transition active:scale-95" aria-label="رسائل المشروع"><MessageCircle size={20} /></button>}
+          {WARDROBE_ROOM_MODE && currentStep === 'final' && activeView === 'create' ? <button type="button" onClick={returnToImagePicker} className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-primary/15 bg-white text-primary shadow-sm transition active:scale-95" aria-label="اختيار صورة جديدة"><ArrowRight size={20} /></button> : <span className="h-11 w-11" aria-hidden="true" />}
           <div className="flex min-w-0 items-center justify-center gap-2 text-center"><img src={LOGO_URL} alt="" className="h-8 w-8 shrink-0 object-contain" /><div className="min-w-0"><h1 className="text-[15px] font-black leading-5 tracking-tight text-primary sm:text-xl">غرفة الملابس</h1><p className="mt-0.5 truncate text-[10px] font-bold text-muted-foreground">ارفع القطعة ثم اختر شكلها</p></div></div>
           <div className="relative"><button type="button" onClick={() => setIsQuickAccessOpen(open => !open)} aria-expanded={isQuickAccessOpen} className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-primary/15 bg-white text-primary shadow-sm transition active:scale-95" aria-label="الإعدادات والوصول للمطور"><Settings size={20} /><span className="sr-only">الإعدادات</span></button>{isQuickAccessOpen && <div style={{ width: '13rem' }} className="absolute left-0 top-full z-50 mt-2 rounded-2xl border border-primary/15 bg-white p-2 text-right shadow-xl"><p className="px-2 py-1 text-[10px] font-black text-muted-foreground">اختر مكاناً واحداً</p><button type="button" onClick={() => { setIsQuickAccessOpen(false); setActiveView('settings'); }} className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-sm font-black text-primary transition hover:bg-primary/5 active:scale-[0.98]"><Settings size={17} />إعدادات الإعلان</button>{!friendTestMode && <button type="button" onClick={() => { setIsQuickAccessOpen(false); setActiveView('developer'); }} className="mt-1 flex min-h-11 w-full items-center gap-2 rounded-xl bg-primary/5 px-3 text-sm font-black text-primary transition active:scale-[0.98]"><Wrench size={17} />لوحة المطور</button>}</div>}</div>
         </div>
@@ -1352,6 +1354,8 @@ export default function Home({ friendTestMode = false }: { friendTestMode?: bool
         </section>}
 
         {activeView === 'create' && !WARDROBE_ROOM_MODE && currentStep === 'upload' && <StepHelpHint step="upload" />}
+
+        {activeView === 'store' && <StoreHome showAssistant={!WARDROBE_ROOM_MODE} showMessages={!friendTestMode} onOpen={destination => setActiveView(destination)} />}
 
         {activeView === 'settings' && (<React.Suspense fallback={<PageLoading label="جارٍ فتح الإعدادات…" />}><UserTemplateSettings
             settings={templateSettings}
@@ -1579,10 +1583,9 @@ export default function Home({ friendTestMode = false }: { friendTestMode?: bool
       />
 
       {!WARDROBE_ROOM_MODE && <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-[#ece8f0] bg-[#fdfbf8]/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur-xl" aria-label="التنقل الرئيسي">
-        <div className={`mx-auto grid max-w-md gap-2 ${WARDROBE_ROOM_MODE ? 'grid-cols-2' : 'grid-cols-4'}`}>
-          <button type="button" onClick={() => setActiveView('settings')} aria-current={activeView === 'settings' ? 'page' : undefined} className={`flex flex-col items-center gap-1 rounded-2xl py-2 text-xs transition active:scale-95 ${activeView === 'settings' ? 'bg-primary/10 text-primary' : 'font-medium text-muted-foreground hover:bg-primary/5'}`}><Settings size={20} />الإعدادات</button>
+        <div className={`mx-auto grid max-w-md gap-2 ${WARDROBE_ROOM_MODE ? 'grid-cols-2' : 'grid-cols-3'}`}>
+          <button type="button" onClick={() => setActiveView('store')} aria-current={['store', 'assistant', 'settings', 'about', 'messages'].includes(activeView) ? 'page' : undefined} className={`flex flex-col items-center gap-1 rounded-2xl py-2 text-xs transition active:scale-95 ${['store', 'assistant', 'settings', 'about', 'messages'].includes(activeView) ? 'bg-primary/10 text-primary' : 'font-medium text-muted-foreground hover:bg-primary/5'}`}><Store size={20} />متجري</button>
           {!WARDROBE_ROOM_MODE && <button type="button" onClick={() => setActiveView('batch')} aria-current={activeView === 'batch' ? 'page' : undefined} className={`flex flex-col items-center gap-1 rounded-2xl py-2 text-xs transition active:scale-95 ${activeView === 'batch' ? 'bg-primary/10 text-primary' : 'font-medium text-muted-foreground hover:bg-primary/5'}`}><Images size={20} />دفعات</button>}
-          {!WARDROBE_ROOM_MODE && <button type="button" onClick={() => setActiveView('assistant')} aria-current={activeView === 'assistant' ? 'page' : undefined} className={`flex flex-col items-center gap-1 rounded-2xl py-2 text-xs transition active:scale-95 ${activeView === 'assistant' ? 'bg-primary/10 text-primary' : 'font-medium text-muted-foreground hover:bg-primary/5'}`}><Bot size={20} />القائد</button>}
           <button type="button" onClick={() => setActiveView('create')} aria-current={activeView === 'create' ? 'page' : undefined} className={`flex flex-col items-center gap-1 rounded-2xl py-2 text-xs transition active:scale-95 ${activeView === 'create' ? 'bg-primary/10 text-primary shadow-sm' : 'font-medium text-muted-foreground hover:bg-primary/5'}`}><span className={`flex h-9 w-9 items-center justify-center rounded-full ${activeView === 'create' ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-white text-muted-foreground'}`}><Sparkles size={19} /></span>إنشاء</button>
         </div>
       </nav>

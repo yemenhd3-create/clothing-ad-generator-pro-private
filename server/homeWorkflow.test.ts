@@ -192,10 +192,11 @@ describe('Home Try-On workflow', () => {
     expect(screen.getByRole('button', { name: /الإعلان جاهز/ }).disabled).toBe(true);
   });
 
-  it('يفتح تبويبة القائد الذكي من التنقل السفلي من دون استدعاء أي مزود سحابي', async () => {
+  it('يفتح القائد الذكي من تبويب «متجري» في التنقل السفلي من دون استدعاء أي مزود سحابي', async () => {
     render(createElement(Home));
 
-    fireEvent.click(screen.getByRole('button', { name: 'القائد' }));
+    fireEvent.click(screen.getByRole('button', { name: 'متجري' }));
+    fireEvent.click(await screen.findByRole('button', { name: /القائد المحلي/ }));
 
     expect(await screen.findByText('القائد الذكي')).toBeTruthy();
     expect(screen.getByText(/مرحباً! أنا القائد المحلي/)).toBeTruthy();
@@ -221,7 +222,8 @@ describe('Home Try-On workflow', () => {
     mutateAsync.mockRejectedValue(new Error('لا يوجد مزود مفعّل'));
     render(createElement(Home));
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'الإعدادات' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'متجري' }));
+    fireEvent.click(await screen.findByRole('button', { name: /إعدادات الإعلان/ }));
     await screen.findByText('عدّل شكل الإعلان عند الحاجة');
     fireEvent.click(screen.getByRole('button', { name: /بيانات المركز والهوية/ }));
     const inputs = document.querySelectorAll<HTMLInputElement>('input[type="file"]');
@@ -247,7 +249,8 @@ describe('Home Try-On workflow', () => {
 
   it('يبقي مدخل لوحة المطور المحمية متاحاً من الإعدادات في التطبيق الكامل', async () => {
     render(createElement(Home));
-    fireEvent.click(screen.getAllByRole('button', { name: 'الإعدادات' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'متجري' }));
+    fireEvent.click(await screen.findByRole('button', { name: /إعدادات الإعلان/ }));
     await screen.findByText('عدّل شكل الإعلان عند الحاجة');
     fireEvent.click(screen.getByRole('button', { name: /المساعدة والتطبيق/ }));
     expect(await screen.findByRole('button', { name: 'فتح لوحة المطور المحمية' })).toBeTruthy();
@@ -259,7 +262,8 @@ describe('Home Try-On workflow', () => {
     await screen.findByRole('button', { name: 'إعادة توليد بالتغييرات الجديدة' });
     const requestsBefore = mutateAsync.mock.calls.length;
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'الإعدادات' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'متجري' }));
+    fireEvent.click(await screen.findByRole('button', { name: /إعدادات الإعلان/ }));
     fireEvent.click(await screen.findByRole('button', { name: /شارات العرض/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'بدون' }));
     fireEvent.click(screen.getByRole('button', { name: 'العودة إلى الإنشاء' }));
