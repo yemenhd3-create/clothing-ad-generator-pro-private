@@ -132,7 +132,7 @@ export default function DeveloperPersonalConsole() {
         onClose={() => setPendingOpenAccess(false)}
         onConfirm={() => { setLoginRequired.mutate({ loginRequired: false }); setPendingOpenAccess(false); }}
         title="إيقاف بوابة الدخول"
-        description="سيستطيع أي شخص لديه رابط التطبيق الدخول واستخدامه مباشرة دون رمز وصول، بما فيهم من لا تعرفه. هل أنت متأكد؟"
+        description="سيستطيع أي شخص لديه رابط التطبيق الدخول واستخدامه مباشرة دون رمز وصول، بما فيهم من لا تعرفه. مثال من وضعك: أي زائر يستطيع توليد إعلانات فيستهلك من حصة التوليد اليومية على الخادم وقد يستنفدها قبلك. البوابة تبقى مفعّلة افتراضياً ما لم توقفها أنت من هنا. هل أنت متأكد؟"
         confirmLabel="إيقاف البوابة"
         pending={setLoginRequired.isPending}
       />
