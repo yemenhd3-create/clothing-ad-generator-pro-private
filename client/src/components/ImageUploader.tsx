@@ -3,6 +3,7 @@ import * as React from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { prepareSelectedFile, readImageWithFallback } from '@/lib/imageUploadFlow';
 import { analyzeImageQuality } from '@/lib/imageQuality';
+import { enhanceImageLocally } from '@/lib/imageEnhance';
 import { toast } from 'sonner';
 import { getCameraCaptureErrorMessage, getImagePreparationErrorMessage } from '@/lib/imageUploadSupport';
 import GarmentCropEditor from './GarmentCropEditor';
@@ -130,21 +131,36 @@ export default function ImageUploader({
     });
   };
 
+  // تحسين محلي تلقائي قبل المتابعة؛ التنبيه يظهر فقط إن لم يفد التحسين.
+  const finalizeSelection = (source: string, file: File) => {
+    void enhanceImageLocally(source).then(result => {
+      if (!result || !result.changed) {
+        onImageSelect(source, file);
+        if (result?.hopeless) warnAboutQuality(source);
+        return;
+      }
+      onImageSelect(result.dataUrl, file);
+      toast.message('حسّنا الصورة تلقائياً على جهازك', {
+        description: `تحسين محلي بلا رفع لأي خادم: ${result.applied.join('، ')}.${result.hopeless ? ' الصورة الأصلية ضعيفة جداً، فقد تبقى النتيجة محدودة.' : ''}`,
+        duration: 10000,
+        action: { label: 'استخدام الأصلية', onClick: () => onImageSelect(source, file) },
+      });
+    });
+  };
+
   const saveCroppedImage = (dataUrl: string) => {
     if (!pendingCrop) return;
     const file = pendingCrop.file;
     URL.revokeObjectURL(pendingCrop.source);
     setPendingCrop(null);
-    onImageSelect(dataUrl, file);
-    warnAboutQuality(dataUrl);
+    finalizeSelection(dataUrl, file);
   };
 
   const useOriginalImage = () => {
     if (!pendingCrop) return;
     const { source, file } = pendingCrop;
     setPendingCrop(null);
-    onImageSelect(source, file);
-    warnAboutQuality(source);
+    finalizeSelection(source, file);
   };
 
   const handleDragEnter = (e: React.DragEvent) => {
