@@ -29,6 +29,8 @@ const goalOptions = Object.entries(MARKETING_TEXT_GOAL_LABELS) as Array<[Marketi
 
 export default function MarketingTextComposer({ details, onChange, generateCloudText }: MarketingTextComposerProps) {
   const preferences = resolveMarketingTextPreferences(details.marketingPreferences || DEFAULT_MARKETING_TEXT_PREFERENCES);
+  // التعليمات تُعرض وتُحدَّث خاماً بلا تنظيف حتى لا تلتصق الكلمات على لوحات Android أثناء الكتابة.
+  const rawInstructions = details.marketingPreferences?.customInstructions || '';
   const [variant, setVariant] = useState(0);
   const [notice, setNotice] = useState('يعمل المسار المحلي دون إنترنت. يمكنك تعديل النص كما تريد قبل المشاركة.');
   const [isCloudGenerating, setIsCloudGenerating] = useState(false);
@@ -40,7 +42,7 @@ export default function MarketingTextComposer({ details, onChange, generateCloud
   }, []);
 
   const updatePreferences = (patch: Partial<MarketingTextPreferences>) => {
-    onChange({ ...details, marketingPreferences: { ...preferences, ...patch } });
+    onChange({ ...details, marketingPreferences: { ...DEFAULT_MARKETING_TEXT_PREFERENCES, ...(details.marketingPreferences || {}), ...patch } });
   };
 
   const handleLearnInstruction = (text?: string) => {
@@ -52,7 +54,7 @@ export default function MarketingTextComposer({ details, onChange, generateCloud
   };
 
   const appendSuggestion = (phrase: string) => {
-    const current = (preferences.customInstructions || '').trim();
+    const current = rawInstructions.trim();
     if (!current) {
       updatePreferences({ customInstructions: phrase });
     } else if (!current.includes(phrase)) {
@@ -138,12 +140,12 @@ export default function MarketingTextComposer({ details, onChange, generateCloud
             <div className="relative">
               <input
                 type="text"
-                value={preferences.customInstructions || ''}
+                value={rawInstructions}
                 onChange={e => updatePreferences({ customInstructions: e.target.value })}
                 placeholder="اكتب توجيهاً (مثال: ركّز على نعومة القماش، أو أضف عرض اشتري 2 واحصل على خصم)..."
                 className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs text-foreground outline-none transition focus:border-primary focus:ring-1 focus:ring-primary pl-8"
               />
-              {preferences.customInstructions && (
+              {rawInstructions && (
                 <button
                   type="button"
                   onClick={() => updatePreferences({ customInstructions: '' })}

@@ -2,7 +2,7 @@ import { Copy, LoaderCircle, RefreshCw, Send, SlidersHorizontal, Sparkles, Wand2
 import React, { useState } from 'react';
 import type { AdDetails } from '@shared/types';
 import type { MarketingTextCampaign, MarketingTextEmphasis, MarketingTextLength, MarketingTextTone } from '@shared/types';
-import { MARKETING_TEXT_CAMPAIGN_LABELS, MARKETING_TEXT_EMPHASIS_LABELS, MARKETING_TEXT_TONE_LABELS, resolveMarketingTextPreferences } from '@shared/marketingText';
+import { DEFAULT_MARKETING_TEXT_PREFERENCES, MARKETING_TEXT_CAMPAIGN_LABELS, MARKETING_TEXT_EMPHASIS_LABELS, MARKETING_TEXT_TONE_LABELS, resolveMarketingTextPreferences } from '@shared/marketingText';
 import MarketingPreferenceChips from './MarketingPreferenceChips';
 
 const toneOptions = Object.entries(MARKETING_TEXT_TONE_LABELS) as Array<[MarketingTextTone, string]>;
@@ -30,9 +30,11 @@ export default function QuickMarketingCopyPanel({ details, onChange, onGenerate,
   const [showOptions, setShowOptions] = useState(false);
   const hasText = Boolean(details.marketingText.trim());
   const preferences = resolveMarketingTextPreferences(details.marketingPreferences);
-  const freeBrief = preferences.customInstructions || '';
-  const setFreeBrief = (value: string) => onChange({ marketingPreferences: { ...preferences, customInstructions: value } });
-  const updatePreferences = (patch: Record<string, unknown>) => onChange({ marketingPreferences: { ...preferences, ...patch } });
+  // القيمة المعروضة تُقرأ خاماً بلا تنظيف: clean() داخل resolve يحذف المسافة الزائدة أثناء الكتابة
+  // فيكسر تركيب لوحة مفاتيح Android فتلتصق الكلمات. التنظيف يحدث عند التوليد فقط.
+  const freeBrief = details.marketingPreferences?.customInstructions || '';
+  const setFreeBrief = (value: string) => onChange({ marketingPreferences: { ...DEFAULT_MARKETING_TEXT_PREFERENCES, ...(details.marketingPreferences || {}), customInstructions: value } });
+  const updatePreferences = (patch: Record<string, unknown>) => onChange({ marketingPreferences: { ...DEFAULT_MARKETING_TEXT_PREFERENCES, ...(details.marketingPreferences || {}), ...patch } });
 
   return (
     <div className="space-y-4" dir="rtl">

@@ -11,7 +11,7 @@ import type {
 
 export const DEFAULT_MARKETING_TEXT_PREFERENCES: MarketingTextPreferences = {
   tone: 'persuasive',
-  length: 'medium',
+  length: 'short',
   goal: 'purchase',
   format: 'whatsapp',
   campaign: 'professional',

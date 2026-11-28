@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AdDetails } from '../shared/types';
-import { DEFAULT_MARKETING_TEXT_PREFERENCES } from '../shared/marketingText';
+import { DEFAULT_MARKETING_TEXT_PREFERENCES, resolveMarketingTextPreferences } from '../shared/marketingText';
 
 import QuickMarketingCopyPanel from '../client/src/components/QuickMarketingCopyPanel';
 
@@ -98,5 +98,35 @@ describe('لوحة النص التسويقي السريع (مسار صورتي �
     renderPanel(buildDetails(), { isGenerating: true });
     const button = screen.getByText('جارٍ تحسين النص…').closest('button');
     expect(button?.disabled).toBe(true);
+  });
+});
+
+describe('إصلاحات ملاحظات مروان على الهاتف', () => {
+  afterEach(cleanup);
+
+  it('يحافظ على المسافات أثناء الكتابة على لوحة مفاتيح Android (تركيب النص)', () => {
+    function Harness() {
+      const [details, setDetails] = React.useState<AdDetails>(buildDetails());
+      return <QuickMarketingCopyPanel details={details} onChange={patch => setDetails(current => ({ ...current, ...patch }))} onGenerate={vi.fn()} isGenerating={false} onCopy={vi.fn()} onShareWhatsApp={vi.fn()} onSwitchToFull={vi.fn()} />;
+    }
+    render(<Harness />);
+    const field = screen.getByLabelText('وصف حر للقطعة والعروض') as HTMLTextAreaElement;
+
+    fireEvent.compositionStart(field);
+    fireEvent.change(field, { target: { value: 'فستان ' } });
+    fireEvent.compositionEnd(field);
+    expect(field.value).toBe('فستان ');
+
+    fireEvent.change(field, { target: { value: 'فستان بلوشيتتة' } });
+    expect(field.value).toBe('فستان بلوشيتتة');
+    expect(field.value).toContain(' ');
+  });
+
+  it('طول النص الافتراضي قصير (أساسي) في الشريحة وفي التفضيلات المحلولة', () => {
+    expect(resolveMarketingTextPreferences(undefined).length).toBe('short');
+    renderPanel(buildDetails());
+    fireEvent.click(screen.getByText('المزيد'));
+    const basicChip = screen.getByRole('button', { name: 'أساسي' });
+    expect(basicChip.getAttribute('aria-pressed')).toBe('true');
   });
 });
