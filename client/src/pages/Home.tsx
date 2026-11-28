@@ -1,4 +1,5 @@
 import { checkImageQuality } from '@/lib/imageQualityCheck';
+import { canRedo, canUndo, createUndoStack, pushUndo, redo, undo, type UndoStack } from '@/lib/undoStack';
 import * as React from 'react';
 import { useEffect, useState } from 'react';
 import type { AdDetails, AdWorkflowStep, DesignSuggestion, MarketingTextCampaign, MarketingTextEmphasis, MarketingTextLength, MarketingTextPreferences, ProductStudioBackdrop, StudioOverlayPosition, TemplateSettings, TemplateSize, TryOnResult } from '@shared/types';
@@ -66,10 +67,12 @@ import {
   Pencil,
   PenLine,
   RotateCcw,
+  Redo2,
   Send,
   Settings,
   Wrench,
   SlidersHorizontal,
+  Undo2,
   Sparkles,
   Bot,
   ArrowDown,
@@ -1859,7 +1862,7 @@ function StudioAppearanceControls({ settings, disabled, onChange }: { settings: 
   </section>;
 }
 
-function StudioOverlayEditor({ settings, disabled, onChange }: { settings: TemplateSettings; disabled: boolean; onChange: (patch: StudioAppearancePatch) => void }) {
+export function StudioOverlayEditor({ settings, disabled, onChange }: { settings: TemplateSettings; disabled: boolean; onChange: (patch: StudioAppearancePatch) => void }) {
   const [open, setOpen] = useState(false);
   const [layer, setLayer] = useState<'caption' | 'price'>('caption');
   const isCaption = layer === 'caption';
@@ -1867,15 +1870,35 @@ function StudioOverlayEditor({ settings, disabled, onChange }: { settings: Templ
   const textColor = isCaption ? settings.studioCaptionTextColor || '#111827' : settings.studioPriceTextColor || '#111827';
   const backgroundColor = isCaption ? settings.studioCaptionBackgroundColor || '' : settings.studioPriceBackgroundColor || '';
   const position = isCaption ? settings.studioCaptionPosition || { x: .73, y: .055 } : settings.studioPricePosition || { x: .78, y: .89 };
+  const [positionHistory, setPositionHistory] = useState<{ caption: UndoStack<StudioOverlayPosition>; price: UndoStack<StudioOverlayPosition> }>(() => ({
+    caption: createUndoStack(settings.studioCaptionPosition || { x: .73, y: .055 }),
+    price: createUndoStack(settings.studioPricePosition || { x: .78, y: .89 }),
+  }));
+  const applyPosition = (next: StudioOverlayPosition, history: (stacks: { caption: UndoStack<StudioOverlayPosition>; price: UndoStack<StudioOverlayPosition> }) => { caption: UndoStack<StudioOverlayPosition>; price: UndoStack<StudioOverlayPosition> }) => {
+    setPositionHistory(history);
+    onChange(isCaption ? { studioCaptionPosition: next } : { studioPricePosition: next });
+  };
   const updatePosition = (dx: number, dy: number) => {
     const next: StudioOverlayPosition = { x: Number(Math.min(.86, Math.max(.14, position.x + dx)).toFixed(2)), y: Number(Math.min(.9, Math.max(.04, position.y + dy)).toFixed(2)) };
-    onChange(isCaption ? { studioCaptionPosition: next } : { studioPricePosition: next });
+    applyPosition(next, stacks => ({ ...stacks, [layer]: pushUndo(stacks[layer], next) }));
+  };
+  const undoPosition = () => {
+    const stack = positionHistory[layer];
+    if (!canUndo(stack)) return;
+    const next = undo(stack);
+    applyPosition(next.present, stacks => ({ ...stacks, [layer]: next }));
+  };
+  const redoPosition = () => {
+    const stack = positionHistory[layer];
+    if (!canRedo(stack)) return;
+    const next = redo(stack);
+    applyPosition(next.present, stacks => ({ ...stacks, [layer]: next }));
   };
   const updateValue = (next: string) => onChange(isCaption ? { studioCaption: next } : { studioPrice: next });
   const updateTextColor = (next: string) => onChange(isCaption ? { studioCaptionTextColor: next } : { studioPriceTextColor: next });
   const updateBackgroundColor = (next: string) => onChange(isCaption ? { studioCaptionBackgroundColor: next } : { studioPriceBackgroundColor: next });
   const toggleBackground = () => updateBackgroundColor(backgroundColor ? '' : isCaption ? '#ff5757' : '#ffe600');
-  return <div className="mt-4 border-t border-primary/10 pt-4"><button type="button" disabled={disabled} aria-expanded={open} onClick={() => setOpen(current => !current)} className="flex min-h-11 w-full items-center justify-between rounded-xl bg-white px-3 text-sm font-black text-primary shadow-sm disabled:opacity-50"><span className="flex items-center gap-2"><Pencil size={17} />نص وسعر</span><span className="text-xs">{open ? 'إغلاق' : 'إضافة أو تحريك'}</span></button>{open && <div className="mt-3 rounded-xl bg-white p-3 shadow-sm"><div className="flex items-center justify-between gap-2"><div className="grid grid-cols-2 gap-2"><button type="button" onClick={() => setLayer('caption')} className={`rounded-lg px-3 py-2 text-xs font-black ${isCaption ? 'bg-primary text-primary-foreground' : 'bg-secondary text-primary'}`}>النص</button><button type="button" onClick={() => setLayer('price')} className={`rounded-lg px-3 py-2 text-xs font-black ${!isCaption ? 'bg-primary text-primary-foreground' : 'bg-secondary text-primary'}`}>السعر</button></div><button type="button" onClick={() => setOpen(false)} className="rounded-lg px-3 py-2 text-xs font-black text-primary">تم</button></div><label className="mt-3 block text-xs font-bold text-primary">{isCaption ? 'اكتب النص' : 'اكتب السعر'}<input value={value} disabled={disabled} maxLength={isCaption ? 80 : 32} onChange={event => updateValue(event.target.value)} placeholder={isCaption ? 'متوفر لدى مركز السعر المناسب' : 'السعر 500'} className="mt-2 min-h-11 w-full rounded-xl border border-primary/10 px-3 text-sm text-foreground outline-none focus:border-primary disabled:opacity-50" /></label><div className="mt-2 grid grid-cols-2 gap-2"><ColorControl label="لون الخط" value={textColor} disabled={disabled} onChange={updateTextColor} /><BackgroundToggle active={Boolean(backgroundColor)} label="خلفية" disabled={disabled} onToggle={toggleBackground} /></div>{backgroundColor && <ColorControl label="لون الخلفية" value={backgroundColor} disabled={disabled} onChange={updateBackgroundColor} />}<div className="mt-3 border-t border-primary/10 pt-3"><p className="text-xs font-black text-primary">حرّك داخل الصورة</p><div className="mx-auto mt-2 grid grid-cols-3 gap-2" style={{ width: 144 }}><span /><MoveButton label="أعلى" disabled={disabled} onClick={() => updatePosition(0, -.04)}><ArrowUp size={16} /></MoveButton><span /><MoveButton label="يمين" disabled={disabled} onClick={() => updatePosition(.04, 0)}><ArrowRight size={16} /></MoveButton><span className="flex items-center justify-center text-xs font-bold text-muted-foreground">حرّك</span><MoveButton label="يسار" disabled={disabled} onClick={() => updatePosition(-.04, 0)}><ArrowLeft size={16} /></MoveButton><span /><MoveButton label="أسفل" disabled={disabled} onClick={() => updatePosition(0, .04)}><ArrowDown size={16} /></MoveButton><span /></div></div></div>}</div>;
+  return <div className="mt-4 border-t border-primary/10 pt-4"><button type="button" disabled={disabled} aria-expanded={open} onClick={() => setOpen(current => !current)} className="flex min-h-11 w-full items-center justify-between rounded-xl bg-white px-3 text-sm font-black text-primary shadow-sm disabled:opacity-50"><span className="flex items-center gap-2"><Pencil size={17} />نص وسعر</span><span className="text-xs">{open ? 'إغلاق' : 'إضافة أو تحريك'}</span></button>{open && <div className="mt-3 rounded-xl bg-white p-3 shadow-sm"><div className="flex items-center justify-between gap-2"><div className="grid grid-cols-2 gap-2"><button type="button" onClick={() => setLayer('caption')} className={`rounded-lg px-3 py-2 text-xs font-black ${isCaption ? 'bg-primary text-primary-foreground' : 'bg-secondary text-primary'}`}>النص</button><button type="button" onClick={() => setLayer('price')} className={`rounded-lg px-3 py-2 text-xs font-black ${!isCaption ? 'bg-primary text-primary-foreground' : 'bg-secondary text-primary'}`}>السعر</button></div><button type="button" onClick={() => setOpen(false)} className="rounded-lg px-3 py-2 text-xs font-black text-primary">تم</button></div><label className="mt-3 block text-xs font-bold text-primary">{isCaption ? 'اكتب النص' : 'اكتب السعر'}<input value={value} disabled={disabled} maxLength={isCaption ? 80 : 32} onChange={event => updateValue(event.target.value)} placeholder={isCaption ? 'متوفر لدى مركز السعر المناسب' : 'السعر 500'} className="mt-2 min-h-11 w-full rounded-xl border border-primary/10 px-3 text-sm text-foreground outline-none focus:border-primary disabled:opacity-50" /></label><div className="mt-2 grid grid-cols-2 gap-2"><ColorControl label="لون الخط" value={textColor} disabled={disabled} onChange={updateTextColor} /><BackgroundToggle active={Boolean(backgroundColor)} label="خلفية" disabled={disabled} onToggle={toggleBackground} /></div>{backgroundColor && <ColorControl label="لون الخلفية" value={backgroundColor} disabled={disabled} onChange={updateBackgroundColor} />}<div className="mt-3 border-t border-primary/10 pt-3"><div className="flex items-center justify-between gap-2"><p className="text-xs font-black text-primary">حرّك داخل الصورة</p><div className="flex gap-1"><button type="button" disabled={disabled || !canUndo(positionHistory[layer])} onClick={undoPosition} aria-label="تراجع عن آخر تحريك" className="inline-flex items-center gap-1 rounded-lg bg-secondary px-2 py-1.5 text-[10px] font-black text-primary transition active:scale-95 disabled:opacity-40"><Undo2 size={12} />تراجع</button><button type="button" disabled={disabled || !canRedo(positionHistory[layer])} onClick={redoPosition} aria-label="إعادة التحريك المتراجع عنه" className="inline-flex items-center gap-1 rounded-lg bg-secondary px-2 py-1.5 text-[10px] font-black text-primary transition active:scale-95 disabled:opacity-40"><Redo2 size={12} />إعادة</button></div></div><div className="mx-auto mt-2 grid grid-cols-3 gap-2" style={{ width: 144 }}><span /><MoveButton label="أعلى" disabled={disabled} onClick={() => updatePosition(0, -.04)}><ArrowUp size={16} /></MoveButton><span /><MoveButton label="يمين" disabled={disabled} onClick={() => updatePosition(.04, 0)}><ArrowRight size={16} /></MoveButton><span className="flex items-center justify-center text-xs font-bold text-muted-foreground">حرّك</span><MoveButton label="يسار" disabled={disabled} onClick={() => updatePosition(-.04, 0)}><ArrowLeft size={16} /></MoveButton><span /><MoveButton label="أسفل" disabled={disabled} onClick={() => updatePosition(0, .04)}><ArrowDown size={16} /></MoveButton><span /></div></div></div>}</div>;
 }
 
 function MoveButton({ label, disabled, onClick, children }: { label: string; disabled: boolean; onClick: () => void; children: React.ReactNode }) { return <button type="button" aria-label={label} disabled={disabled} onClick={onClick} className="flex h-9 items-center justify-center rounded-lg bg-secondary text-primary disabled:opacity-50">{children}</button>; }

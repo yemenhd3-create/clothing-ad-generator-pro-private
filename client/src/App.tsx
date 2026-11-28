@@ -14,6 +14,7 @@ const DataPrivacyVisualCheck = lazy(() => import('./components/DataPrivacyVisual
 const ImageQualityVisualCheck = lazy(() => import('./components/ImageQualityVisualCheck'));
 const CropSuggestionVisualCheck = lazy(() => import('./components/CropSuggestionVisualCheck'));
 const ImageEnhanceVisualCheck = lazy(() => import('./components/ImageEnhanceVisualCheck'));
+const OverlayUndoVisualCheck = lazy(() => import('./components/OverlayUndoVisualCheck'));
 const AdDetailsFormVisualCheck = lazy(() => import('./components/AdDetailsFormVisualCheck'));
 const SharePanelVisualCheck = lazy(() => import('./components/SharePanelVisualCheck'));
 const PersonalAccessGate = lazy(() => import('./components/PersonalAccessGate'));
@@ -56,6 +57,9 @@ function PersonalHome() {
   }
   if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('data-privacy-check')) {
     return <Suspense fallback={<LoadingScreen text="جارٍ تجهيز معاينة البيانات…" />}><DataPrivacyVisualCheck /></Suspense>;
+  }
+  if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('overlay-undo-check')) {
+    return <Suspense fallback={<LoadingScreen text="جارٍ تجهيز معاينة التراجع…" />}><OverlayUndoVisualCheck /></Suspense>;
   }
   if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('image-enhance-check')) {
     return <Suspense fallback={<LoadingScreen text="جارٍ تجهيز معاينة التحسين…" />}><ImageEnhanceVisualCheck /></Suspense>;
