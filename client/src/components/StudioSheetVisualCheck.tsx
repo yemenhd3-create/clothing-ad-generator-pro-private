@@ -24,7 +24,7 @@ export default function StudioSheetVisualCheck() {
           <section className="relative z-0 flex h-[45vh] min-h-[280px] items-center justify-center bg-[#fffdf6] px-3 py-3">
             {preview && <img src={preview} alt="معاينة" className="max-h-full max-w-full rounded-xl object-contain shadow-sm" />}
           </section>
-          <WardrobeToolBar activeTool={null} onTool={() => undefined} onDownload={() => undefined} onShareImage={() => undefined} onShareWhatsApp={() => undefined} />
+          <WardrobeToolBar activeTool={null} onTool={() => undefined} onDownload={() => undefined} onShareImage={() => undefined} onShareWhatsApp={() => undefined} onNewAd={() => undefined} />
         </div>
       </div>
     </main>

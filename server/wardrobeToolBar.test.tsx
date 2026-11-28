@@ -11,6 +11,7 @@ function renderBar(onTool = vi.fn()) {
     onDownload: vi.fn(),
     onShareImage: vi.fn(),
     onShareWhatsApp: vi.fn(),
+    onNewAd: vi.fn(),
   } as const;
   render(<WardrobeToolBar {...props} />);
   return props;
@@ -19,15 +20,15 @@ function renderBar(onTool = vi.fn()) {
 describe('شريط أدوات الاستديو الجديد (ورقة تعديل)', () => {
   it('يعرض زر «تعديل الإعلان» وأزرار المشاركة ويخفي الأدوات التسع', () => {
     renderBar();
-    expect(screen.getByText(/تعديل الإعلان/)).toBeTruthy();
-    expect(screen.getByText(/مشاركة واتساب/)).toBeTruthy();
+    expect(screen.getByText(/تعديل الإعلان — كل الأدوات هنا/)).toBeTruthy();
+    expect(screen.getByText('مشاركة في واتساب')).toBeTruthy();
     expect(screen.queryByRole('dialog')).toBeNull();
     cleanup();
   });
 
   it('يفتح الورقة بخمس مجموعات مفهومة', () => {
     renderBar();
-    fireEvent.click(screen.getByText(/تعديل الإعلان/));
+    fireEvent.click(screen.getByText(/تعديل الإعلان — كل الأدوات هنا/));
     expect(screen.getByRole('dialog')).toBeTruthy();
     for (const group of WARDROBE_TOOL_GROUPS) {
       expect(screen.getByText(group.label)).toBeTruthy();
@@ -38,7 +39,7 @@ describe('شريط أدوات الاستديو الجديد (ورقة تعديل
 
   it('المجموعة الأحادية تفتح أداتها مباشرة وتغلق الورقة', () => {
     const props = renderBar();
-    fireEvent.click(screen.getByText(/تعديل الإعلان/));
+    fireEvent.click(screen.getByText(/تعديل الإعلان — كل الأدوات هنا/));
     fireEvent.click(screen.getByText('حجم القطعة وموضعها'));
     expect(props.onTool).toHaveBeenCalledWith('size');
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -47,7 +48,7 @@ describe('شريط أدوات الاستديو الجديد (ورقة تعديل
 
   it('المجموعة المتعددة تتوسع ثم تفتح الأداة المختارة', () => {
     const props = renderBar();
-    fireEvent.click(screen.getByText(/تعديل الإعلان/));
+    fireEvent.click(screen.getByText(/تعديل الإعلان — كل الأدوات هنا/));
     fireEvent.click(screen.getByText('القالب والمظهر'));
     fireEvent.click(screen.getByText('خلفية'));
     expect(props.onTool).toHaveBeenCalledWith('backdrop');
@@ -56,7 +57,7 @@ describe('شريط أدوات الاستديو الجديد (ورقة تعديل
 
   it('مجموعة النصوص تفتح نص واتساب', () => {
     const props = renderBar();
-    fireEvent.click(screen.getByText(/تعديل الإعلان/));
+    fireEvent.click(screen.getByText(/تعديل الإعلان — كل الأدوات هنا/));
     fireEvent.click(screen.getByText('النصوص التسويقية'));
     fireEvent.click(screen.getByText('نص واتساب'));
     expect(props.onTool).toHaveBeenCalledWith('marketing');
@@ -65,10 +66,23 @@ describe('شريط أدوات الاستديو الجديد (ورقة تعديل
 
   it('زر الإغلاق يخفي الورقة دون فتح أداة', () => {
     const props = renderBar();
-    fireEvent.click(screen.getByText(/تعديل الإعلان/));
+    fireEvent.click(screen.getByText(/تعديل الإعلان — كل الأدوات هنا/));
     fireEvent.click(screen.getByLabelText('إغلاق أدوات التعديل'));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(props.onTool).not.toHaveBeenCalled();
+    cleanup();
+  });
+
+  it('أزرار النتيجة الكبيرة: واتساب أساسي وحفظ والصورة وإعلان جديد', () => {
+    const props = renderBar();
+    fireEvent.click(screen.getByText('مشاركة في واتساب'));
+    expect(props.onShareWhatsApp).toHaveBeenCalled();
+    fireEvent.click(screen.getByText('حفظ'));
+    expect(props.onDownload).toHaveBeenCalled();
+    fireEvent.click(screen.getByText('الصورة'));
+    expect(props.onShareImage).toHaveBeenCalled();
+    fireEvent.click(screen.getByText('إعلان جديد'));
+    expect(props.onNewAd).toHaveBeenCalled();
     cleanup();
   });
 
