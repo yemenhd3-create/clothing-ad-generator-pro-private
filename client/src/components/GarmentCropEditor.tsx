@@ -1,5 +1,6 @@
-import { Check, Crop } from 'lucide-react';
+import { Check, Crop, Wand2 } from 'lucide-react';
 import * as React from 'react';
+import { suggestCropRegion } from '@/lib/autoCrop';
 
 type CropRect = { x: number; y: number; width: number; height: number };
 type DragMode = 'move' | 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';
@@ -50,6 +51,18 @@ export default function GarmentCropEditor({ source, onSave, onUseOriginal, title
   const [imageReady, setImageReady] = React.useState(false);
   const [isSaving, setIsSaving] = React.useState(false);
   const [crop, setCrop] = React.useState<CropRect>(DEFAULT_CROP);
+  const [suggestionActive, setSuggestionActive] = React.useState(false);
+
+  const handleImageReady = () => {
+    setImageReady(true);
+    // اقتراح قص تلقائي حول القطعة؛ يبقى قابلاً للتعديل أو التجاهل.
+    void suggestCropRegion(source).then(suggestion => {
+      if (suggestion) {
+        setCrop(suggestion);
+        setSuggestionActive(true);
+      }
+    });
+  };
 
   const startDrag = (event: React.PointerEvent, mode: DragMode) => {
     event.preventDefault();
@@ -92,13 +105,19 @@ export default function GarmentCropEditor({ source, onSave, onUseOriginal, title
     <section className="mx-auto my-4 w-full max-w-xl rounded-[28px] bg-white p-5 shadow-2xl sm:p-7" dir="rtl">
       <div><span className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-black text-primary"><Crop size={15} /> قص حر قبل إزالة الخلفية</span><h2 className="mt-3 text-xl font-black text-foreground">{title}</h2><p className="mt-1 text-xs leading-5 text-muted-foreground">اسحب داخل الإطار لتحريكه، ثم اسحب أي دائرة على الحواف أو الزوايا لتحديد الجزء الذي تريد الاحتفاظ به فقط.</p>{itemLabel && <p className="mt-1 text-xs font-black text-primary">{itemLabel}</p>}</div>
       <div ref={stageRef} onPointerMove={moveDrag} onPointerUp={finishDrag} onPointerCancel={finishDrag} className="relative mx-auto mt-5 w-full overflow-hidden rounded-2xl bg-stone-950 shadow-inner" style={{ touchAction: 'none' }}>
-        <img ref={imageRef} src={source} alt="الصورة المختارة للقص" onLoad={() => setImageReady(true)} className="block h-auto w-full select-none" draggable={false} />
+        <img ref={imageRef} src={source} alt="الصورة المختارة للقص" onLoad={handleImageReady} className="block h-auto w-full select-none" draggable={false} />
         {imageReady && <div onPointerDown={event => startDrag(event, 'move')} className="absolute cursor-grab border-2 border-white shadow-[0_0_0_999px_rgba(0,0,0,0.52)] active:cursor-grabbing" style={{ left: `${crop.x * 100}%`, top: `${crop.y * 100}%`, width: `${crop.width * 100}%`, height: `${crop.height * 100}%`, touchAction: 'none' }}>
           <span className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-black/45 px-3 py-1 text-[10px] font-black text-white">اسحب لتغيير موضع القص</span>
           {handles.map(handle => <button key={handle.mode} type="button" aria-label={handle.label} onPointerDown={event => startDrag(event, handle.mode)} className={`absolute z-10 h-7 w-7 rounded-full border-2 border-primary bg-white shadow-md ${handle.className}`} style={{ touchAction: 'none' }} />)}
         </div>}
       </div>
       <p className="mt-3 text-center text-xs font-bold leading-5 text-muted-foreground">يظهر الجزء داخل الإطار فقط في الإعلان. لا تُحذف الصورة الأصلية من هاتفك.</p>
+      {suggestionActive && (
+        <div className="mt-2 flex items-center justify-center gap-2 text-center">
+          <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-3 py-1 text-[10px] font-black text-primary"><Wand2 size={12} /> اقترحنا قصاً حول القطعة؛ عدّله أو استخدمه كما هو</span>
+          <button type="button" onClick={() => { setCrop(DEFAULT_CROP); setSuggestionActive(false); }} className="rounded-full bg-secondary px-3 py-1 text-[10px] font-black text-primary transition active:scale-95">إطار عريض</button>
+        </div>
+      )}
       <div className="mt-6 grid gap-3 sm:grid-cols-2"><button type="button" disabled={!imageReady || isSaving} onClick={() => void save()} className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-primary text-base font-black text-primary-foreground transition active:scale-[.98] disabled:opacity-50"><Check size={20} />{isSaving ? 'جارٍ حفظ القص…' : 'حفظ القص والمتابعة'}</button><button type="button" disabled={isSaving} onClick={onUseOriginal} className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-secondary text-sm font-black text-primary transition active:scale-[.98]">استخدام الصورة كاملة</button></div>
     </section>
   </div>;
