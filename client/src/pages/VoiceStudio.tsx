@@ -190,7 +190,7 @@ export default function VoiceStudio() {
             <h1 className="text-xl font-black text-primary">🎙️ النسخة الصوتية</h1>
             <a href="/" className="text-sm font-bold text-primary/70 underline">العودة للمشروع</a>
           </div>
-          <p className="mt-2 text-sm font-bold text-slate-500">نسخة تجريبية منفصلة: تحدث عن القطعة، ونحوّل كلامك إلى نص تسويقي جاهز.</p>
+          <p className="mt-2 text-sm font-bold text-slate-500">نسخة تجريبية تحت الاختبار: تحدث عن القطعة، ونحوّل كلامك إلى نص تسويقي جاهز.</p>
         </header>
 
         {!store && (
