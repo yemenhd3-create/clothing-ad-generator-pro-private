@@ -537,13 +537,33 @@ export const appRouter = router({
           throw new TRPCError({ code: 'BAD_REQUEST', message: 'وصل تسجيل فارغ. سجّل من جديد.' });
         }
         // لا يُحفظ أي صوت على الخادم: التسجيل يعيش في الذاكرة لحظة التفريغ فقط.
+        const startTime = Date.now();
         try {
-          return await transcribeVoiceAudio(audio, input.mimeType, {
+          const result = await transcribeVoiceAudio(audio, input.mimeType, {
             groqApiKey: process.env.GROQ_API_KEY,
             geminiApiKey: process.env.GEMINI_API_KEY,
             geminiModel: process.env.VOICE_GEMINI_MODEL,
           });
+          // توثيق المزود المستخدم فعلياً في سجل الاستخدام بلوحة المطور وفي سجل الخادم.
+          await logAiUsage({
+            userId: ctx.user.id,
+            feature: 'voice_transcribe',
+            provider: result.provider,
+            model: result.provider === 'groq' ? 'whisper-large-v3-turbo' : (process.env.VOICE_GEMINI_MODEL || 'gemini-2.0-flash'),
+            status: 'success',
+            responseTimeMs: Date.now() - startTime,
+          });
+          console.log(`[voice] transcribed via ${result.provider} for user ${ctx.user.id}`);
+          return result;
         } catch (error) {
+          await logAiUsage({
+            userId: ctx.user.id,
+            feature: 'voice_transcribe',
+            provider: 'unknown',
+            model: 'unknown',
+            status: 'error',
+            responseTimeMs: Date.now() - startTime,
+          });
           throw new TRPCError({
             code: 'INTERNAL_SERVER_ERROR',
             message: error instanceof Error ? error.message : 'تعذر تفريغ الصوت الآن. أعد المحاولة.',
