@@ -10,7 +10,7 @@ import { loadSavedStores, saveSavedStore, type SavedStore } from '@/lib/savedSto
 import { parseVoiceTranscript } from '@shared/voiceFields';
 import { createMerchantProfile } from '@shared/merchantAssistant';
 import { buildVoiceMarketingText } from '@shared/voiceMarketing';
-import { toWesternDigits, voiceChatShareText, type VoiceChatItem } from '@shared/voiceChat';
+import { toWesternDigits, voiceChatErrorMessage, voiceChatShareText, type VoiceChatItem } from '@shared/voiceChat';
 import {
   blobToDataUrl,
   clearVoiceChatItems,
@@ -114,7 +114,7 @@ export default function VoiceChat() {
       if (!navigator.onLine) {
         persist({ ...processing, status: 'pending' });
       } else {
-        persist({ ...processing, status: 'error', errorText: error instanceof Error ? error.message : 'تعذر تجهيز النص. أعد المحاولة.' });
+        persist({ ...processing, status: 'error', errorText: voiceChatErrorMessage(error) });
       }
     } finally {
       processingRef.current.delete(item.id);

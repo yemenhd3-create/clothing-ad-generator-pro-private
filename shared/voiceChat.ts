@@ -1,6 +1,8 @@
 // منطق مسار «إعلان بالصوت» على هيئة محادثة: أنواع البطاقات وقواعدها وسلوكها.
 // كل ما في هذا الملف محلي وخالص: بلا شبكة ولا مفاتيح، وقابل للاختبار وحده.
 
+import { UNAUTHED_ERR_MSG } from './const';
+
 /** حالة بطاقة المحادثة: معلقة (بلا اتصال أو بانتظار المعالجة) ← تُعالج ← جاهزة أو خطأ قابل لإعادة المحاولة. */
 export type VoiceChatStatus = 'pending' | 'processing' | 'ready' | 'error';
 
@@ -70,4 +72,16 @@ export function dataUrlToBase64(dataUrl: string): string {
 /** رسالة حالة البطاقة المعلقة: تختلف بين انقطاع الاتصال وانتظار المعالجة. */
 export function pendingLabel(isOnline: boolean): string {
   return isOnline ? 'جارٍ تجهيز النص…' : 'بانتظار الاتصال بالإنترنت — سيُستكمل تلقائيًا عند عودته';
+}
+
+/** رسالة خطأ مفهومة لبطاقة المحادثة: تترجم «انتهت الجلسة» إلى خطوة واضحة بدل رمز تقني. */
+export function voiceChatErrorMessage(error: unknown): string {
+  if (error && typeof error === 'object') {
+    const code = (error as { data?: { code?: string } }).data?.code;
+    const message = (error as Error).message;
+    if (code === 'UNAUTHORIZED' || message === UNAUTHED_ERR_MSG) {
+      return 'انتهت جلسة الدخول. أعد الدخول برمزك من الشاشة الرئيسية ثم اضغط «إعادة المحاولة» — تسجيلك وصورتك محفوظان.';
+    }
+  }
+  return error instanceof Error && error.message ? error.message : 'تعذر تجهيز النص. أعد المحاولة.';
 }

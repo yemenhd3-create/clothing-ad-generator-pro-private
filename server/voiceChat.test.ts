@@ -6,6 +6,7 @@ import {
   pendingLabel,
   stripBoldMarkers,
   toWesternDigits,
+  voiceChatErrorMessage,
   voiceChatShareText,
 } from '@shared/voiceChat';
 
@@ -52,5 +53,17 @@ describe('voiceChat pending label', () => {
   it('distinguishes offline waiting from online processing', () => {
     expect(pendingLabel(false)).toContain('بانتظار الاتصال');
     expect(pendingLabel(true)).toContain('جارٍ');
+  });
+});
+
+describe('voiceChat error message', () => {
+  it('يترجم انتهاء الجلسة إلى خطوة عربية واضحة', () => {
+    const trpcLike = Object.assign(new Error('Please login (10001)'), { data: { code: 'UNAUTHORIZED' } });
+    expect(voiceChatErrorMessage(trpcLike)).toContain('انتهت جلسة الدخول');
+    expect(voiceChatErrorMessage(new Error('Please login (10001)'))).toContain('انتهت جلسة الدخول');
+  });
+  it('يمرر الرسائل الأخرى كما هي ويستبدل غير المعروف', () => {
+    expect(voiceChatErrorMessage(new Error('خدمة التفريغ المجانية مشغولة الآن'))).toBe('خدمة التفريغ المجانية مشغولة الآن');
+    expect(voiceChatErrorMessage(undefined)).toBe('تعذر تجهيز النص. أعد المحاولة.');
   });
 });

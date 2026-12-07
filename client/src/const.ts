@@ -15,6 +15,15 @@ export { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
 export const startLogin = () => {
   const oauthPortalUrl = import.meta.env.VITE_OAUTH_PORTAL_URL;
   const appId = import.meta.env.VITE_APP_ID;
+
+  // هذا النشر لا يضبط بوابة OAuth: الدخول يتم برمز الوصول عبر بوابة المساحة الشخصية.
+  // بلا هذا الحارس يفشل new URL('undefined/app-auth') برسالة «Failed to construct URL»
+  // تغطي سبب إعادة التوجيه الحقيقي (انتهاء الجلسة). نعيد إلى «/» لتظهر بوابة الرمز.
+  if (!oauthPortalUrl || !appId) {
+    if (window.location.pathname !== '/') window.location.href = '/';
+    return;
+  }
+
   const redirectUri = `${window.location.origin}/api/oauth/callback`;
 
   const nonce = crypto.randomUUID();
