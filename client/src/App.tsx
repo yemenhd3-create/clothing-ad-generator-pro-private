@@ -31,6 +31,7 @@ const DeveloperWorkspace = lazy(() => import('./components/DeveloperWorkspace'))
 const VoiceChat = lazy(() => import('./pages/VoiceChat'));
 const StartScreen = lazy(() => import('./components/StartScreen'));
 const VoiceChatVisualCheck = lazy(() => import('./components/VoiceChatVisualCheck'));
+const VoiceAdKeyVisualCheck = lazy(() => import('./components/VoiceAdKeyVisualCheck'));
 
 function Router() {
   return (
@@ -51,6 +52,9 @@ function StartScreenHome() {
   }
   if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('voice-chat-check')) {
     return <Suspense fallback={<LoadingScreen text="جارٍ تجهيز معاينة المحادثة…" />}><VoiceChatVisualCheck /></Suspense>;
+  }
+  if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('voice-ad-key-check')) {
+    return <Suspense fallback={<LoadingScreen text="جارٍ تجهيز معاينة المفتاح…" />}><VoiceAdKeyVisualCheck /></Suspense>;
   }
   return (
     <Suspense fallback={<LoadingScreen text="جارٍ فتح مساحتك الشخصية…" />}>

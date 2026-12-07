@@ -15,7 +15,8 @@ import { removeBackgroundFromProduct, runProductToModelTryOn } from './tryOn';
 import { generateMarketingTextWithFallback } from './marketingText';
 import { checkAiQuota, deductAiQuota, getUserAiQuotaStatus, listAiUsageLogs, logAiUsage, AI_FEATURE_COSTS } from './aiQuotaGate';
 import { generateLocalMarketingText, resolveMarketingTextPreferences } from '../shared/marketingText';
-import { transcribeVoiceAudio } from './voiceTranscription';
+import { transcribeVoiceAudio, VoiceTranscriptionError } from './voiceTranscription';
+import { identifyVoiceAdKeyProvider, MAX_VOICE_AD_KEY_LENGTH, MIN_VOICE_AD_KEY_LENGTH } from '@shared/voiceAdKey';
 import { checkVoiceRateLimit } from './voiceRateLimit';
 import { parseMerchantCommands } from '@shared/merchantAssistant';
 import { resolveLocalLeaderPlan } from '@shared/localLeader';
@@ -523,6 +524,8 @@ export const appRouter = router({
         audioBase64: z.string().min(8).max(9_000_000),
         mimeType: z.string().max(80),
         durationSeconds: z.number().int().min(0).max(180).optional(),
+        // مفتاح «إعلان الصوت» الاختياري من جهاز المستخدم: يُفضَّل عند وجوده ثم يُرجع لمفاتيح البيئة.
+        deviceTranscriptionKey: z.string().min(MIN_VOICE_AD_KEY_LENGTH).max(MAX_VOICE_AD_KEY_LENGTH).optional(),
       }))
       .mutation(async ({ ctx, input }) => {
         await assertPersonalUserIsActive(ctx.user.id);
@@ -536,12 +539,25 @@ export const appRouter = router({
         if (!audio.length) {
           throw new TRPCError({ code: 'BAD_REQUEST', message: 'وصل تسجيل فارغ. سجّل من جديد.' });
         }
+        // مفتاح الجهاز (لوحة المطور) يأخذ خانة موفّره، وتبقى مفاتيح البيئة احتياطاً للموفّر الآخر.
+        let groqApiKey = process.env.GROQ_API_KEY;
+        let geminiApiKey = process.env.GEMINI_API_KEY;
+        let deviceKeyUsed = false;
+        const deviceKey = input.deviceTranscriptionKey?.trim();
+        if (deviceKey) {
+          const deviceProvider = identifyVoiceAdKeyProvider(deviceKey);
+          if (!deviceProvider) {
+            throw new TRPCError({ code: 'BAD_REQUEST', message: 'صيغة مفتاح إعلان الصوت غير معروفة. استبدله من لوحة المطور بمفتاح Groq أو Gemini صحيح، أو احذفه ليعمل مفتاح الخادم.' });
+          }
+          if (deviceProvider === 'groq') groqApiKey = deviceKey; else geminiApiKey = deviceKey;
+          deviceKeyUsed = true;
+        }
         // لا يُحفظ أي صوت على الخادم: التسجيل يعيش في الذاكرة لحظة التفريغ فقط.
         const startTime = Date.now();
         try {
           const result = await transcribeVoiceAudio(audio, input.mimeType, {
-            groqApiKey: process.env.GROQ_API_KEY,
-            geminiApiKey: process.env.GEMINI_API_KEY,
+            groqApiKey,
+            geminiApiKey,
             geminiModel: process.env.VOICE_GEMINI_MODEL,
           });
           // توثيق المزود المستخدم فعلياً في سجل الاستخدام بلوحة المطور وفي سجل الخادم.
@@ -553,7 +569,7 @@ export const appRouter = router({
             status: 'success',
             responseTimeMs: Date.now() - startTime,
           });
-          console.log(`[voice] transcribed via ${result.provider} for user ${ctx.user.id}`);
+          console.log(`[voice] transcribed via ${result.provider} for user ${ctx.user.id}${deviceKeyUsed ? ' (device key)' : ''}`);
           return result;
         } catch (error) {
           await logAiUsage({
@@ -564,9 +580,13 @@ export const appRouter = router({
             status: 'error',
             responseTimeMs: Date.now() - startTime,
           });
+          // عند رفض مفتاح الجهاز نوجّه المستخدم لتحديثه بدل رسالة «إعداد الخادم» غير المناسبة له.
+          const deviceKeyRejected = deviceKeyUsed && error instanceof VoiceTranscriptionError && (error.status === 401 || error.status === 403);
           throw new TRPCError({
             code: 'INTERNAL_SERVER_ERROR',
-            message: error instanceof Error ? error.message : 'تعذر تفريغ الصوت الآن. أعد المحاولة.',
+            message: deviceKeyRejected
+              ? 'مفتاح إعلان الصوت المحفوظ في جوالك مرفوض من الموفّر. استبدله من لوحة المطور أو احذفه ليعود مفتاح الخادم.'
+              : (error instanceof Error ? error.message : 'تعذر تفريغ الصوت الآن. أعد المحاولة.'),
           });
         }
       }),
