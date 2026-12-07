@@ -32,6 +32,7 @@ import { Input } from './ui/input';
 const DeveloperPersonalConsole = lazy(() => import('./DeveloperPersonalConsole'));
 const OpenImageModelsCatalog = lazy(() => import('./OpenImageModelsCatalog'));
 const PrivateKeyChat = lazy(() => import('./PrivateKeyChat'));
+const VoiceAdKeyCard = lazy(() => import('./VoiceAdKeyCard'));
 const DeveloperProviderTools = lazy(() => import('./DeveloperProviderTools'));
 const DeveloperTemplateManager = lazy(() => import('./DeveloperTemplateManager'));
 
@@ -248,7 +249,7 @@ export default function DeveloperWorkspace({ onBack }: { onBack: () => void }) {
       )}
 
       {activeSection === 'providers' && <Suspense fallback={<section className="rounded-[24px] bg-secondary p-6 text-center text-sm text-muted-foreground shadow-[0_12px_30px_rgba(37,35,95,0.06)]">جارٍ فتح أدوات المزودين…</section>}><DeveloperProviderTools onDiagnostic={addDiagnostic} /></Suspense>}
-      {activeSection === 'keys' && <><Suspense fallback={<section className="rounded-[24px] bg-secondary p-6 text-center text-sm text-muted-foreground shadow-[0_12px_30px_rgba(37,35,95,0.06)]">جارٍ فتح المحادثة الخاصة…</section>}><PrivateKeyChat /></Suspense><Suspense fallback={<section className="rounded-[24px] bg-secondary p-6 text-center text-sm text-muted-foreground shadow-[0_12px_30px_rgba(37,35,95,0.06)]">جارٍ فتح كتالوج النماذج…</section>}><OpenImageModelsCatalog /></Suspense></>}
+      {activeSection === 'keys' && <><Suspense fallback={<section className="rounded-[24px] bg-secondary p-6 text-center text-sm text-muted-foreground shadow-[0_12px_30px_rgba(37,35,95,0.06)]">جارٍ فتح بطاقة المفتاح…</section>}><VoiceAdKeyCard /></Suspense><div className="h-3" /><Suspense fallback={<section className="rounded-[24px] bg-secondary p-6 text-center text-sm text-muted-foreground shadow-[0_12px_30px_rgba(37,35,95,0.06)]">جارٍ فتح المحادثة الخاصة…</section>}><PrivateKeyChat /></Suspense><Suspense fallback={<section className="rounded-[24px] bg-secondary p-6 text-center text-sm text-muted-foreground shadow-[0_12px_30px_rgba(37,35,95,0.06)]">جارٍ فتح كتالوج النماذج…</section>}><OpenImageModelsCatalog /></Suspense></>}
       {activeSection === 'system' && (
         <section className="rounded-[24px] bg-secondary p-5 shadow-[0_12px_30px_rgba(37,35,95,0.06)] sm:p-7">
           <div className="mb-4 flex items-center justify-between gap-3 text-primary"><div className="flex items-center gap-2"><KeyRound size={19} /><h3 className="font-black">السجل التشخيصي</h3></div><button type="button" onClick={() => setDiagnostics([])} className="text-xs font-bold text-muted-foreground">مسح السجل</button></div>

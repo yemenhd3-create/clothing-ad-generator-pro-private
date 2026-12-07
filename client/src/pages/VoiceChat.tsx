@@ -19,6 +19,7 @@ import {
   saveVoiceChatItem,
 } from '@/lib/voiceChatStore';
 import { startVoiceRecording, voiceRecordingSupported, VOICE_MAX_DURATION_MS, type VoiceRecorderSession, type VoiceRecording } from '@/lib/voiceRecorder';
+import { getVoiceAdKey } from '@/lib/voiceAdKey';
 import { downloadImage, shareToWhatsApp, shareViaWebAPI } from '@/lib/share';
 import VoiceChatItemCard from '@/components/VoiceChatItemCard';
 import { ArrowRight, Mic, Paperclip, SendHorizonal, Trash2 } from 'lucide-react';
@@ -99,10 +100,13 @@ export default function VoiceChat() {
     const processing: VoiceChatItem = { ...item, status: 'processing', errorText: undefined };
     persist(processing);
     try {
+      const deviceKey = getVoiceAdKey();
       const result = await transcribeMutation.mutateAsync({
         audioBase64: item.audioDataUrl.split(',')[1] ?? item.audioDataUrl,
         mimeType: item.audioMime,
         durationSeconds: Math.round(item.durationMs / 1000),
+        // مفتاح «إعلان الصوت» المحفوظ على الجهاز (لوحة المطور)، إن وجد. يُرسل مع هذا الطلب فقط.
+        ...(deviceKey ? { deviceTranscriptionKey: deviceKey } : {}),
       });
       const transcript = toWesternDigits(result.text.trim());
       persist({ ...processing, status: 'ready', transcript, marketing: buildMarketing(transcript, processing.variant) });
