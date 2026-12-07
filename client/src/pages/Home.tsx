@@ -183,7 +183,8 @@ export default function Home({ friendTestMode = false }: { friendTestMode?: bool
   const studioRenderRequestRef = React.useRef(0);
   const [isGenerating, setIsGenerating] = useState(false);
   const [isReviewingImage, setIsReviewingImage] = useState(false);
-  const [quickCopyMode, setQuickCopyMode] = useState(false);
+  // بطاقة «نص تسويقي فقط» في شاشة البداية تفتح الاستوديو في الوضع السريع مباشرة.
+  const [quickCopyMode, setQuickCopyMode] = useState(() => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('mode') === 'quick');
   const [isRefinementStudioOpen, setIsRefinementStudioOpen] = useState(false);
   const [activeWardrobeTool, setActiveWardrobeTool] = useState<WardrobeTool>(null);
   const [hasRestoredDraft, setHasRestoredDraft] = useState(false);

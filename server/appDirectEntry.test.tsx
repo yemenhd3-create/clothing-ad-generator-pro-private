@@ -29,10 +29,18 @@ describe('الدخول العام', () => {
     window.history.replaceState({}, '', '/');
   });
 
-  it('يمرر المسار العادي عبر بوابة الدخول ولا يفتح Guest Mode', async () => {
+  it('يفتح المسار / على شاشة البداية عبر بوابة الدخول', async () => {
     render(<App />);
     expect(await screen.findByText('بوابة الدخول الإلزامي')).toBeTruthy();
+    expect(await screen.findByText('بالصوت كالمحادثة')).toBeTruthy();
     expect(screen.queryByText('وضع محدود')).toBeNull();
-    expect(screen.getByText('التطبيق الكامل')).toBeTruthy();
+  });
+
+  it('يمرر مسار /studio عبر بوابة الدخول إلى التطبيق الكامل', async () => {
+    window.history.replaceState({}, '', '/studio');
+    render(<App />);
+    expect(await screen.findByText('بوابة الدخول الإلزامي')).toBeTruthy();
+    expect(await screen.findByText('التطبيق الكامل')).toBeTruthy();
+    expect(screen.queryByText('وضع محدود')).toBeNull();
   });
 });
