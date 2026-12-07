@@ -15,6 +15,8 @@ import { removeBackgroundFromProduct, runProductToModelTryOn } from './tryOn';
 import { generateMarketingTextWithFallback } from './marketingText';
 import { checkAiQuota, deductAiQuota, getUserAiQuotaStatus, listAiUsageLogs, logAiUsage, AI_FEATURE_COSTS } from './aiQuotaGate';
 import { generateLocalMarketingText, resolveMarketingTextPreferences } from '../shared/marketingText';
+import { transcribeVoiceAudio } from './voiceTranscription';
+import { checkVoiceRateLimit } from './voiceRateLimit';
 import { parseMerchantCommands } from '@shared/merchantAssistant';
 import { resolveLocalLeaderPlan } from '@shared/localLeader';
 
@@ -511,6 +513,42 @@ export const appRouter = router({
         }
 
         return result;
+      }),
+  }),
+
+  voice: router({
+    transcribe: protectedProcedure
+      .input(z.object({
+        // 9 ملايين حرف Base64 تكفي لنحو 6.5MB صوت، أي أضعاف تسجيل الدقيقتين.
+        audioBase64: z.string().min(8).max(9_000_000),
+        mimeType: z.string().max(80),
+        durationSeconds: z.number().int().min(0).max(180).optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        await assertPersonalUserIsActive(ctx.user.id);
+        // حد بالساعة لكل مستخدم حتى لا يُستنزف مفتاح التفريغ المجاني.
+        const limit = checkVoiceRateLimit(ctx.user.id);
+        if (!limit.allowed) {
+          const minutes = Math.max(1, Math.ceil((limit.retryAfterSeconds ?? 60) / 60));
+          throw new TRPCError({ code: 'TOO_MANY_REQUESTS', message: `وصلت حد التجربة المجاني. أعد المحاولة بعد ${minutes} دقيقة.` });
+        }
+        const audio = Buffer.from(input.audioBase64, 'base64');
+        if (!audio.length) {
+          throw new TRPCError({ code: 'BAD_REQUEST', message: 'وصل تسجيل فارغ. سجّل من جديد.' });
+        }
+        // لا يُحفظ أي صوت على الخادم: التسجيل يعيش في الذاكرة لحظة التفريغ فقط.
+        try {
+          return await transcribeVoiceAudio(audio, input.mimeType, {
+            groqApiKey: process.env.GROQ_API_KEY,
+            geminiApiKey: process.env.GEMINI_API_KEY,
+            geminiModel: process.env.VOICE_GEMINI_MODEL,
+          });
+        } catch (error) {
+          throw new TRPCError({
+            code: 'INTERNAL_SERVER_ERROR',
+            message: error instanceof Error ? error.message : 'تعذر تفريغ الصوت الآن. أعد المحاولة.',
+          });
+        }
       }),
   }),
 

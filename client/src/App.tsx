@@ -28,12 +28,14 @@ const LocalBackgroundVisualCheck = lazy(() => import('./components/LocalBackgrou
 const ArtworkEditorVisualCheck = lazy(() => import('./components/ArtworkEditorVisualCheck'));
 const BatchVisualCheck = lazy(() => import('./components/BatchVisualCheck'));
 const DeveloperWorkspace = lazy(() => import('./components/DeveloperWorkspace'));
+const VoiceStudio = lazy(() => import('./pages/VoiceStudio'));
 
 function Router() {
   return (
     <Switch>
       <Route path={"/"} component={PersonalHome} />
       <Route path={"/device-check"} component={DeviceCheckHome} />
+      <Route path={"/voice"} component={VoiceHome} />
       <Route path={"/404"} component={NotFound} />
       <Route component={NotFound} />
     </Switch>
@@ -117,6 +119,16 @@ function ProjectAccessGate() {
         <Suspense fallback={<LoadingScreen text="جارٍ تجهيز مولد الإعلانات…" />}>
           <AuthenticatedApplication />
         </Suspense>
+      </PersonalAccessGate>
+    </Suspense>
+  );
+}
+
+function VoiceHome() {
+  return (
+    <Suspense fallback={<LoadingScreen text="جارٍ فتح النسخة الصوتية…" />}>
+      <PersonalAccessGate>
+        <VoiceStudio />
       </PersonalAccessGate>
     </Suspense>
   );
