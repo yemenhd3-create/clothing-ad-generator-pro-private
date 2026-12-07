@@ -28,17 +28,38 @@ const LocalBackgroundVisualCheck = lazy(() => import('./components/LocalBackgrou
 const ArtworkEditorVisualCheck = lazy(() => import('./components/ArtworkEditorVisualCheck'));
 const BatchVisualCheck = lazy(() => import('./components/BatchVisualCheck'));
 const DeveloperWorkspace = lazy(() => import('./components/DeveloperWorkspace'));
-const VoiceStudio = lazy(() => import('./pages/VoiceStudio'));
+const VoiceChat = lazy(() => import('./pages/VoiceChat'));
+const StartScreen = lazy(() => import('./components/StartScreen'));
+const VoiceChatVisualCheck = lazy(() => import('./components/VoiceChatVisualCheck'));
 
 function Router() {
   return (
     <Switch>
-      <Route path={"/"} component={PersonalHome} />
+      <Route path={"/"} component={StartScreenHome} />
+      <Route path={"/studio"} component={PersonalHome} />
       <Route path={"/device-check"} component={DeviceCheckHome} />
       <Route path={"/voice"} component={VoiceHome} />
       <Route path={"/404"} component={NotFound} />
       <Route component={NotFound} />
     </Switch>
+  );
+}
+
+function StartScreenHome() {
+  if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('start-screen-check')) {
+    return <Suspense fallback={<LoadingScreen text="جارٍ تجهيز معاينة البداية…" />}><StartScreen /></Suspense>;
+  }
+  if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('voice-chat-check')) {
+    return <Suspense fallback={<LoadingScreen text="جارٍ تجهيز معاينة المحادثة…" />}><VoiceChatVisualCheck /></Suspense>;
+  }
+  return (
+    <Suspense fallback={<LoadingScreen text="جارٍ فتح مساحتك الشخصية…" />}>
+      <PersonalAccessGate>
+        <Suspense fallback={<LoadingScreen text="جارٍ فتح شاشة البداية…" />}>
+          <StartScreen />
+        </Suspense>
+      </PersonalAccessGate>
+    </Suspense>
   );
 }
 
@@ -128,7 +149,7 @@ function VoiceHome() {
   return (
     <Suspense fallback={<LoadingScreen text="جارٍ فتح النسخة الصوتية…" />}>
       <PersonalAccessGate>
-        <VoiceStudio />
+        <VoiceChat />
       </PersonalAccessGate>
     </Suspense>
   );
