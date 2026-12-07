@@ -16,14 +16,20 @@ applyHighContrast(loadHighContrast());
 const queryClient = new QueryClient();
 
 const redirectToLoginIfUnauthorized = (error: unknown) => {
-  if (!(error instanceof TRPCClientError)) return;
-  if (typeof window === "undefined") return;
+  try {
+    if (!(error instanceof TRPCClientError)) return;
+    if (typeof window === "undefined") return;
 
-  const isUnauthorized = error.message === UNAUTHED_ERR_MSG;
+    const isUnauthorized = error.message === UNAUTHED_ERR_MSG;
 
-  if (!isUnauthorized) return;
+    if (!isUnauthorized) return;
 
-  startLogin();
+    // محمي بـ try/catch: أي خطأ هنا (مثل بوابة OAuth غير المضبوطة) لا يجوز أن
+    // يصل إلى وعد العملية الأصلي ويغطي رسالة الخطأ الحقيقية على الشاشة.
+    startLogin();
+  } catch {
+    // لا شيء: يبقى الخطأ الأصلي هو ما يراه المستخدم.
+  }
 };
 
 queryClient.getQueryCache().subscribe(event => {
