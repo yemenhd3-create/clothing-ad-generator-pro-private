@@ -292,7 +292,7 @@ export default function VoiceChat() {
           <button type="button" onClick={() => { window.location.href = '/'; }} className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-primary shadow-sm" title="رجوع">
             <ArrowRight size={18} />
           </button>
-          <h1 className="text-lg font-black text-primary">إعلان بالصوت 🎙️</h1>
+          <h1 className="flex items-center gap-1 text-lg font-black text-primary">إعلان بالصوت <Mic size={18} /></h1>
         </header>
         <section className={CARD}>
           <h2 className="text-base font-black text-primary">أولاً: بيانات متجرك</h2>
@@ -323,7 +323,7 @@ export default function VoiceChat() {
           <ArrowRight size={18} />
         </button>
         <div className="min-w-0 flex-1">
-          <h1 className="text-base font-black text-primary">إعلان بالصوت 🎙️</h1>
+          <h1 className="flex items-center gap-1 text-base font-black text-primary">إعلان بالصوت <Mic size={16} /></h1>
           <p className="truncate text-[11px] font-bold text-muted-foreground">ارفع صورة القطعة وتكلّم — النص يظهر تحتها</p>
         </div>
         {items.length > 0 && (
@@ -343,7 +343,7 @@ export default function VoiceChat() {
         {loaded && items.length === 0 && (
           <section className={`${CARD} text-center`}>
             <p className="text-sm font-bold leading-7 text-slate-600">
-              المحادثة فارغة. ارفع صورة القطعة بزر 📎 ثم سجّل معلوماتها بزر 🎤 واضغط إرسال،
+              المحادثة فارغة. ارفع صورة القطعة بزر المشبك ثم سجّل معلوماتها بزر المايك واضغط إرسال،
               فيظهر النص التسويقي جاهزًا تحت الصورة هنا. كرر ذلك لكل قطعة.
             </p>
           </section>

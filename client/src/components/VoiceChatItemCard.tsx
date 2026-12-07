@@ -5,7 +5,10 @@ import { pendingLabel, voiceChatShareText, type VoiceChatItem } from '@shared/vo
 import { Bold, Pencil, RefreshCw, Share2 } from 'lucide-react';
 import React, { useState } from 'react';
 
-const ICON_BTN = 'flex h-10 w-10 items-center justify-center rounded-full border border-primary/20 bg-white text-primary shadow-sm active:scale-95 disabled:opacity-40';
+const ICON_BTN_BASE = 'flex h-10 w-10 items-center justify-center rounded-full border shadow-sm active:scale-95 disabled:opacity-40';
+const ICON_BTN_IDLE = `${ICON_BTN_BASE} border-primary/20 bg-white text-primary`;
+/** الحالة النشطة: لا تجمع لوني خلفية ونص متعارضين في العنصر نفسه — صرّح بكل زوج على حدة. */
+const ICON_BTN_ACTIVE = `${ICON_BTN_BASE} border-primary bg-primary text-white`;
 
 export interface VoiceChatItemCardProps {
   item: VoiceChatItem;
@@ -60,16 +63,16 @@ export default function VoiceChatItemCard({ item, isOnline, onRetry, onChangeVar
               {item.marketing}
             </p>
             <div className="mt-3 flex items-center gap-2" dir="rtl">
-              <button type="button" title="تغيير النص التسويقي" onClick={() => onChangeVariant(item)} className={ICON_BTN}>
+              <button type="button" title="تغيير النص التسويقي" onClick={() => onChangeVariant(item)} className={ICON_BTN_IDLE}>
                 <RefreshCw size={18} />
               </button>
-              <button type="button" title="تعديل النص" onClick={() => { setDraft(item.marketing || ''); setEditing(true); }} className={ICON_BTN}>
+              <button type="button" title="تعديل النص" onClick={() => { setDraft(item.marketing || ''); setEditing(true); }} className={ICON_BTN_IDLE}>
                 <Pencil size={18} />
               </button>
-              <button type="button" title={item.bold ? 'إلغاء العريض' : 'جعل النص عريضًا'} onClick={() => onToggleBold(item)} className={`${ICON_BTN} ${item.bold ? 'bg-primary text-white' : ''}`}>
+              <button type="button" title={item.bold ? 'إلغاء العريض' : 'جعل النص عريضًا'} onClick={() => onToggleBold(item)} className={item.bold ? ICON_BTN_ACTIVE : ICON_BTN_IDLE}>
                 <Bold size={18} />
               </button>
-              <button type="button" title="مشاركة عبر واتساب" onClick={() => onShare(item)} className={ICON_BTN}>
+              <button type="button" title="مشاركة عبر واتساب" onClick={() => onShare(item)} className={ICON_BTN_IDLE}>
                 <Share2 size={18} />
               </button>
             </div>
