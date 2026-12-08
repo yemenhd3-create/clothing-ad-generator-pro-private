@@ -9,9 +9,11 @@ import {
   colorWord,
   extractAmounts,
   namedSizeWord,
+  normalizeArabicWords,
   voiceTokens,
   type VoiceAdFields,
 } from './voiceFields';
+import { VOICE_PERSUASIVE_LINES } from './voiceMarketing';
 
 export const VOICE_REWRITE_MAX_OUTPUT_CHARS = 800;
 
@@ -24,7 +26,7 @@ export const VOICE_REWRITE_STYLES = [
 ] as const;
 
 export const VOICE_REWRITE_SYSTEM_PROMPT =
-  'أنت كاتب إعلانات ملابس يمني محترف. تكتب نصاً إعلانياً قصيراً جميلاً ومقنعاً بالعربية البسيطة المفهومة في اليمن، بلا لهجة مصرية. تلتزم بالمواصفات المعطاة فقط ولا تخترع أي معلومة مهما بدت منطقية.';
+  'أنت كاتب إعلانات ملابس يمني محترف. تكتب نصاً إعلانياً قصيراً جميلاً ومقنعاً بجمل متصلة سلسة (لا قوائم مواصفات) بالعربية البسيطة المفهومة في اليمن، بلا لهجة مصرية. تلتزم بالمواصفات المعطاة فقط ولا تخترع أي معلومة مهما بدت منطقية.';
 
 /** علامات فصل إجابة النموذج: تصحيح إملاء الكلام ثم النص الإعلاني، في استدعاء واحد. */
 export const VOICE_REWRITE_CORRECTED_MARKER = '===التصحيح===';
@@ -56,6 +58,7 @@ export function voiceRewriteFactsBlock(fields: VoiceAdFields): string {
 /** يبني موجه المستخدم الصارم للنموذج النصي: تصحيح إملاء أولاً ثم صياغة إعلانية، في استدعاء واحد. */
 export function buildVoiceRewriteUserPrompt(fields: VoiceAdFields, styleIndex: number, sourceText: string): string {
   const style = VOICE_REWRITE_STYLES[Math.abs(styleIndex || 0) % VOICE_REWRITE_STYLES.length];
+  const persuasiveList = VOICE_PERSUASIVE_LINES.map(line => `- ${line}`).join('\n');
   return `نفّذ خطوتين بالترتيب ثم اكتب الناتج بالشكل المطلوب في الأسفل.
 
 الخطوة الأولى - تصحيح الإملاء:
@@ -65,7 +68,7 @@ export function buildVoiceRewriteUserPrompt(fields: VoiceAdFields, styleIndex: n
 ${sourceText.trim()}
 
 الخطوة الثانية - الصياغة الإعلانية:
-أعد كتابة مواصفات المنتج في نص إعلاني قصير وجميل ومقنع.
+أعد كتابة مواصفات المنتج في نص إعلاني قصير وجميل ومشوق ومقنع.
 
 الأسلوب المطلوب: ${style}.
 
@@ -73,11 +76,13 @@ ${sourceText.trim()}
 ${voiceRewriteFactsBlock(fields)}
 
 القواعد الصارمة:
+- اكتب جملاً تسويقية متصلة وسلسة تُنسج فيها المواصفات، ولا تكتب قائمة أسطر لكل مواصفة (ممنوع سطر «الألوان: ...» أو سطر «المقاسات: ...» بصيغة قائمة).
 - كل الأرقام بالأرقام الإنجليزية (0-9) وكما هي تماماً بلا تغيير ولا تقريب.
 - أدرج كل مواصفة موجودة أعلاه: النوع والسعر والخصم والألوان والمقاسات والكمية.
-- ممنوع كتابة أي رقم هاتف أو وسيلة تواصل.
-- ممنوع أي ادعاء غير موجود في المواصفات مثل «الكمية محدودة» أو «توصيل مجاني» أو «عرض ينتهي اليوم».
-- النص الإعلاني قصير (حتى 60 كلمة) بأسطر واضحة، ويجوز إيموجي بسيط باعتدال.
+- ممنوع اختراع أي رقم أو سعر أو لون أو مقاس أو كمية، وممنوع كتابة أي رقم هاتف أو وسيلة تواصل.
+- اختم بجملة أو جملتين تحفيزيتين من هذه القائمة فقط، كما هي وفي أسطر مستقلة وبلا أرقام فيها:
+${persuasiveList}
+- النص الإعلاني قصير (حتى 60 كلمة) ومرتب، ويجوز إيموجي بسيط باعتدال.
 - أبرز السعر في البداية أو بشكل واضح.
 
 شكل الإجابة (التزم به حرفياً بلا أي سطر قبله أو بعده):
@@ -116,6 +121,27 @@ export interface VoiceRewriteValidation {
 
 const SIZE_LETTER_TOKEN = /^(xs|s|m|l|xl|xxl|xxxl|2xl|3xl|4xl)$/i;
 
+/** كلمات تدل على جملة تحفيزية/حث على الطلب داخل الناتج. */
+const CTA_MARKERS = ['اطلب', 'الان', 'محدود', 'توصيل', 'النفاد', 'تخلص', 'استعجل', 'قبل ما'];
+const NORMALIZED_PERSUASIVE = VOICE_PERSUASIVE_LINES.map(line => normalizeArabicWords(line));
+
+/**
+ * قاعدة مروان (03:42): الجمل التحفيزية مسموحة لكن من قائمة معتمدة فقط وبلا أرقام.
+ * أي سطر فيه كلمة حث يجب أن يحوي جملة من القائمة المعتمدة كما هي، وإلا يُرفض.
+ * الأسطر المحتوية أرقاماً طويلة (هاتف مثلاً) يحكمها مدقق الأرقام وحده.
+ */
+function checkPersuasiveLines(output: string): boolean {
+  for (const rawLine of output.split('\n')) {
+    const normalized = normalizeArabicWords(rawLine);
+    if (!normalized || /[0-9]{5,}/.test(normalized)) continue;
+    const tokens = normalized.split(' ');
+    const hasCta = tokens.some(token => CTA_MARKERS.some(marker => token.startsWith(marker) || token === marker));
+    if (!hasCta) continue;
+    if (!NORMALIZED_PERSUASIVE.some(allowed => normalized.includes(allowed))) return false;
+  }
+  return true;
+}
+
 /**
  * يتحقق أن النص المعاد صياغته يحوي كل رقم ولون ومقاس ذكره مروان،
  * وأنه لم يخترع أي رقم أو لون جديد. الأرقام المسموح بها: أرقام النص الأصلي
@@ -127,6 +153,9 @@ export function validateVoiceRewrite(fields: VoiceAdFields, output: string, sour
   const trimmed = output.trim();
   if (!trimmed || trimmed.length > VOICE_REWRITE_MAX_OUTPUT_CHARS) {
     return { ok: false, missing: ['النص فارغ أو أطول من الحد'], invented };
+  }
+  if (!checkPersuasiveLines(trimmed)) {
+    invented.push('جملة تحفيزية غير معتمدة');
   }
 
   // فك المقاسات المدموجة بشرطة («24-26-28») حتى تُقرأ أرقاماً منفصلة.

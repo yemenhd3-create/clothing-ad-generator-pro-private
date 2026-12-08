@@ -9,7 +9,7 @@ import { trpc } from '@/lib/trpc';
 import { loadSavedStores, saveSavedStore, type SavedStore } from '@/lib/savedStores';
 import { parseVoiceTranscript } from '@shared/voiceFields';
 import { createMerchantProfile } from '@shared/merchantAssistant';
-import { buildVoiceMarketingText } from '@shared/voiceMarketing';
+import { buildVoiceMarketingText, appendVoiceStorePhone } from '@shared/voiceMarketing';
 import { toWesternDigits, voiceChatErrorMessage, voiceChatShareText, type VoiceChatItem } from '@shared/voiceChat';
 import {
   blobToDataUrl,
@@ -63,7 +63,7 @@ export default function VoiceChat() {
      وعند أي فشل أو انقطاع اتصال يرجع للقالب المحلي بنفس الحقائق. يرجع أيضاً
      تصحيح إملاء الكلام إن وجد ليظهر مكان التفريغ في البطاقة. */
   const renderMarketing = async (source: string, variant: number): Promise<{ text: string; correctedSource?: string }> => {
-    const localTemplate = () => ({ text: toWesternDigits(buildVoiceMarketingText(parseVoiceTranscript(source), store ?? { storeName: '' }, variant)) });
+    const localTemplate = () => ({ text: appendVoiceStorePhone(toWesternDigits(buildVoiceMarketingText(parseVoiceTranscript(source), store ?? { storeName: '' }, variant)), store) });
     if (typeof navigator !== 'undefined' && !navigator.onLine) return localTemplate();
     try {
       const deviceKey = getVoiceAdKey();
@@ -73,7 +73,7 @@ export default function VoiceChat() {
         ...(deviceKey ? { deviceTextKey: deviceKey } : {}),
       });
       return {
-        text: toWesternDigits(result.text),
+        text: appendVoiceStorePhone(toWesternDigits(result.text), store),
         correctedSource: result.correctedSource ? toWesternDigits(result.correctedSource) : undefined,
       };
     } catch {

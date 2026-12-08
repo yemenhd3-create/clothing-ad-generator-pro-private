@@ -20,6 +20,8 @@ describe('voiceRewrite prompt', () => {
     expect(prompt).toContain(VOICE_REWRITE_CORRECTED_MARKER);
     expect(prompt).toContain(VOICE_REWRITE_AD_MARKER);
     expect(prompt).toContain('ممنوع كتابة أي رقم هاتف');
+    expect(prompt).toContain('جملاً تسويقية متصلة');
+    expect(prompt).toContain('الألوان محدودة، اطلبي الآن قبل ما يخلص لونك');
   });
 
   it('يدور بين الأساليب الأربعة بحسب styleIndex', () => {
@@ -71,5 +73,20 @@ describe('validateVoiceRewrite', () => {
     const sizesFields = parseVoiceTranscript('فستان السعر 3000 ريال المقاسات 24 و26 و28');
     const text = 'ب 3000 ريال فستان بمقاسات 24-26-28';
     expect(validateVoiceRewrite(sizesFields, text, 'فستان السعر 3000 ريال المقاسات 24 و26 و28').ok).toBe(true);
+  });
+  it('يسمح بالجمل التحفيزية المعتمدة ويرفض غيرها (قاعدة 03:42)', () => {
+    const base = 'ب 5000 ريال فقط فستان بناتي جميل خصم 20% والكمية 50 قطعة بالوان الأصفر والأسود والرمادي والمقاسات متوسط وصغير وكبير';
+    const allowed = validateVoiceRewrite(fields, `${base}\nالألوان محدودة، اطلبي الآن قبل ما يخلص لونك\nالتوصيل متوفر`, MARWAN_SENTENCE);
+    expect(allowed.ok).toBe(true);
+    const inventedLine = validateVoiceRewrite(fields, `${base}\nاطلبي الآن واحصلي على هدية مجانية`, MARWAN_SENTENCE);
+    expect(inventedLine.ok).toBe(false);
+    expect(inventedLine.invented).toContain('جملة تحفيزية غير معتمدة');
+  });
+  it('يتجاوز سطر الهاتف في فحص الجمل التحفيزية ويتركه لمدقق الأرقام', () => {
+    const withPhone = 'ب 5000 ريال خصم 20% كمية 50 قطعة أصفر أسود رمادي متوسط صغير كبير\nللطلب وخدمة التوصيل: 770976559';
+    const src = `${MARWAN_SENTENCE} ورقم التوصيل 770976559`;
+    expect(validateVoiceRewrite(fields, withPhone, src).invented).not.toContain('جملة تحفيزية غير معتمدة');
+    // هاتف لم يذكره مروان يرفضه مدقق الأرقام
+    expect(validateVoiceRewrite(fields, withPhone, MARWAN_SENTENCE).invented).toContain('الرقم 770976559');
   });
 });
