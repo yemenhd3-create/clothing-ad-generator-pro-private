@@ -33,6 +33,10 @@ describe('extractAmounts', () => {
     const hits = extractAmounts('مقاسات أربعة وعشرين ستة وعشرين ثمانية وعشرين');
     expect(hits.map(h => h.value)).toEqual([24, 26, 28]);
   });
+  it('يقرأ الأرقام الملتصقة بحرف الواو مثل «و26»', () => {
+    expect(extractAmounts('المقاسات 24 و26 و28').map(h => h.value)).toEqual([24, 26, 28]);
+    expect(extractAmounts('السعر ب5000 ريال').map(h => h.value)).toEqual([5000]);
+  });
 });
 
 describe('parseVoiceTranscript', () => {
