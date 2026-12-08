@@ -19,10 +19,18 @@ function expectAllFacts(text: string) {
 }
 
 describe('buildVoiceMarketingText — قاعدة مروان', () => {
-  it('يبدأ بالسعر بصيغة مروان «ب 5000 ريال فقط» في القالب الأول', () => {
+  it('القالب الأول يبدأ بخطّاف فيه اسم القطعة والسعر بصيغة مروان «ب 5000 ريال فقط» ظاهر (هيكل المسارين)', () => {
     const text = buildVoiceMarketingText(parseVoiceTranscript(MARWAN_SENTENCE), STORE, 0);
-    expect(text.split('\n')[0]).toContain('ب 5000 ريال فقط');
+    const lines = text.split('\n');
+    expect(lines[0]).toContain('فستان بناتي جميل جدا');
+    expect(text).toContain('ب 5000 ريال فقط');
     expectAllFacts(text);
+    // الطول ضمن 9-11 سطراً مثل نصوص المسارين
+    for (let v = 0; v < VOICE_MARKETING_VARIANTS; v++) {
+      const n = buildVoiceMarketingText(parseVoiceTranscript(MARWAN_SENTENCE), STORE, v).split('\n').length;
+      expect(n).toBeGreaterThanOrEqual(9);
+      expect(n).toBeLessThanOrEqual(11);
+    }
   });
 
   it('القوالب الأربعة مختلفة الشكل بوضوح وتحمل نفس الحقائق', () => {

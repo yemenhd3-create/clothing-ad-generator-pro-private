@@ -1,7 +1,8 @@
-// إعادة الصياغة التسويقية بالذكاء الاصطناعي لمسار الصوت (طلب مروان، 8 ديسمبر):
-// التطبيق يستخرج المواصفات من كلامه ثم يعيد صياغتها في نص تسويقي جميل ومقنع
-// بأي أسلوب، مع بقاء كل مواصفة ذكرها صحيحة (نوع، سعر، خصم، ألوان، مقاسات، كمية)
-// وبلا اختلاق (لا هاتف، لا ادعاءات، لا أرقام جديدة). المدقق هنا هو البوابة:
+// إعادة الصياغة التسويقية بالذكاء الاصطناعي لمسار الصوت (طلب مروان، 8 ديسمبر).
+// تحديث 04:07: النظام والموجه مبنيان على نفس تعليمات المسار الأول والثاني
+// (buildWhatsAppSystemPrompt/buildWhatsAppUserPrompt في shared/marketingText)
+// التي أعجبت مروان جودتها، مع قواعد صوتية إضافية: 9-11 سطراً، اسم القطعة في
+// الخطّاف لا يُسقط، الجمل التحفيزية من قائمة معتمدة، ومدقق الحقائق هو البوابة:
 // أي نص يسقط حقيقة أو يخترع رقماً أو لوناً يُرفض ويُستبدل بالقالب المحلي.
 // محلي بالكامل وقابل للاختبار، بلا شبكة.
 
@@ -14,19 +15,16 @@ import {
   type VoiceAdFields,
 } from './voiceFields';
 import { VOICE_PERSUASIVE_LINES } from './voiceMarketing';
+import {
+  buildWhatsAppSystemPrompt,
+  buildWhatsAppUserPrompt,
+  DEFAULT_MARKETING_TEXT_PREFERENCES,
+} from './marketingText';
+import type { AdDetails, MarketingTextPreferences } from './types';
 
 export const VOICE_REWRITE_MAX_OUTPUT_CHARS = 800;
-
-/** أساليب الصياغة التي يدور بينها زر «تغيير النص». */
-export const VOICE_REWRITE_STYLES = [
-  'حماسي وقصير يبدأ بجملة تبرز السعر',
-  'هادئ وراقٍ يبدأ باسم القطعة ووصفها الجميل',
-  'يبرز الخصم وقيمة التوفير بوضوح',
-  'خفيف ولطيف بأسطر قصيرة جداً',
-] as const;
-
-export const VOICE_REWRITE_SYSTEM_PROMPT =
-  'أنت كاتب إعلانات ملابس يمني محترف. تكتب نصاً إعلانياً قصيراً جميلاً ومقنعاً بجمل متصلة سلسة (لا قوائم مواصفات) بالعربية البسيطة المفهومة في اليمن، بلا لهجة مصرية. تلتزم بالمواصفات المعطاة فقط ولا تخترع أي معلومة مهما بدت منطقية.';
+export const VOICE_REWRITE_MIN_LINES = 9;
+export const VOICE_REWRITE_MAX_LINES = 11;
 
 /** علامات فصل إجابة النموذج: تصحيح إملاء الكلام ثم النص الإعلاني، في استدعاء واحد. */
 export const VOICE_REWRITE_CORRECTED_MARKER = '===التصحيح===';
@@ -36,29 +34,54 @@ function clean(value: string | undefined): string {
   return (value ?? '').replace(/\s+/g, ' ').trim();
 }
 
-/** ملخص المواصفات المستخرجة من كلام مروان، وهو المرجع الوحيد المسموح للنموذج. */
-export function voiceRewriteFactsBlock(fields: VoiceAdFields): string {
-  const lines: string[] = [];
-  if (clean(fields.productName)) lines.push(`النوع: ${clean(fields.productName)}`);
-  if (clean(fields.price)) lines.push(`السعر: ${clean(fields.price)} ريال`);
-  if (clean(fields.oldPrice)) lines.push(`السعر قبل التخفيض: ${clean(fields.oldPrice)} ريال`);
-  if (clean(fields.discount)) lines.push(`الخصم: ${clean(fields.discount)}%`);
-  if (fields.colors.length) lines.push(`الألوان: ${fields.colors.join('، ')}`);
-  if (fields.sizes.length) lines.push(`المقاسات: ${fields.sizes.join('، ')}`);
-  if (clean(fields.quantity)) lines.push(`الكمية: ${clean(fields.quantity)} قطعة`);
+/** تفضيلات مسار الصوت: نفس تفضيلات المسارين الافتراضية بطول طويل يقارب 9-11 سطراً. */
+export const VOICE_REWRITE_PREFERENCES: MarketingTextPreferences = {
+  ...DEFAULT_MARKETING_TEXT_PREFERENCES,
+  length: 'long',
+};
+
+const PERSUASIVE_BLOCK = VOICE_PERSUASIVE_LINES.map(line => `«${line}»`).join('، ');
+
+/** نفس تعليمات المسار الأول والثاني بالضبط، زائد قواعد مسار الصوت الصارمة. */
+export const VOICE_REWRITE_SYSTEM_PROMPT = `${buildWhatsAppSystemPrompt(VOICE_REWRITE_PREFERENCES)}
+
+قواعد إضافية صارمة لمسار الإعلان الصوتي (أولوية قصوى على أي كتلة سابقة):
+أ. الطول النهائي من ${VOICE_REWRITE_MIN_LINES} إلى ${VOICE_REWRITE_MAX_LINES} أسطر غير فارغة، لا أقل ولا أكثر.
+ب. اسم القطعة يظهر في سطر الخطّاف كما أُعطي حرفياً ولا يُسقط ولا يُلخّص أبداً.
+ج. المواصفات المعطاة هي المرجع الوحيد: كل رقم وسعر وخصم ولون ومقاس وكمية يظهر كما هو تماماً بلا تغيير ولا تقريب، وممنوع اختراع أي رقم أو لون أو مقاس أو كمية جديدة مهما بدت منطقية.
+د. جمل الحث والتحفيز ودعوة الطلب تُنتقى من هذه القائمة فقط، تُكتب كما هي وبلا أي رقم فيها: ${PERSUASIVE_BLOCK}.`;
+
+/** يحوّل حقول الصوت إلى بيانات إعلان بنفس شكل المسار الثاني. */
+export function voiceFieldsToAdDetails(fields: VoiceAdFields): AdDetails {
+  const features: string[] = [];
+  if (fields.sizes.length) features.push(`المقاسات: ${fields.sizes.join('، ')}`);
+  if (clean(fields.discount)) features.push(`خصم ${clean(fields.discount)}%`);
+  if (clean(fields.oldPrice)) features.push(`السعر قبل التخفيض: ${clean(fields.oldPrice)} ريال`);
   const ageFrom = clean(fields.ageFrom);
   const ageTo = clean(fields.ageTo);
-  if (ageFrom && ageTo && ageFrom !== ageTo) lines.push(`العمر: من ${ageFrom} إلى ${ageTo} سنوات`);
-  else if (ageFrom) lines.push(`العمر: ${ageFrom} سنوات`);
-  if (clean(fields.productCode)) lines.push(`كود القطعة: ${clean(fields.productCode)}`);
-  if (clean(fields.campaign)) lines.push(`الحملة: ${clean(fields.campaign)}`);
-  return lines.join('\n');
+  if (ageFrom && ageTo && ageFrom !== ageTo) features.push(`العمر: من ${ageFrom} إلى ${ageTo} سنوات`);
+  else if (ageFrom) features.push(`العمر: ${ageFrom} سنوات`);
+  if (clean(fields.productCode)) features.push(`كود القطعة: ${clean(fields.productCode)}`);
+  if (clean(fields.campaign)) features.push(clean(fields.campaign));
+  return {
+    productName: clean(fields.productName) || 'قطعة مميزة',
+    headline: '',
+    // الخصم لا يُمرر في حقله حتى لا يحسب المسار سعراً قديماً لم يقله مروان؛ يظهر في المزايا نصاً.
+    discount: '',
+    quantity: clean(fields.quantity),
+    colors: fields.colors,
+    price: clean(fields.price),
+    currency: 'ريال',
+    features,
+    storeName: '',
+    storePhone: '',
+    marketingText: '',
+  };
 }
 
-/** يبني موجه المستخدم الصارم للنموذج النصي: تصحيح إملاء أولاً ثم صياغة إعلانية، في استدعاء واحد. */
+/** يبني موجه المستخدم: تصحيح إملاء أولاً ثم نفس موجه المسار الثاني ببيانات الصوت. */
 export function buildVoiceRewriteUserPrompt(fields: VoiceAdFields, styleIndex: number, sourceText: string): string {
-  const style = VOICE_REWRITE_STYLES[Math.abs(styleIndex || 0) % VOICE_REWRITE_STYLES.length];
-  const persuasiveList = VOICE_PERSUASIVE_LINES.map(line => `- ${line}`).join('\n');
+  const detailsJson = buildWhatsAppUserPrompt(voiceFieldsToAdDetails(fields), VOICE_REWRITE_PREFERENCES, styleIndex);
   return `نفّذ خطوتين بالترتيب ثم اكتب الناتج بالشكل المطلوب في الأسفل.
 
 الخطوة الأولى - تصحيح الإملاء:
@@ -68,28 +91,16 @@ export function buildVoiceRewriteUserPrompt(fields: VoiceAdFields, styleIndex: n
 ${sourceText.trim()}
 
 الخطوة الثانية - الصياغة الإعلانية:
-أعد كتابة مواصفات المنتج في نص إعلاني قصير وجميل ومشوق ومقنع.
+اكتب النص الإعلاني من بيانات الطلب التالية (نفس بيانات المسار الثاني) مع الالتزام الكامل بقواعد النظام، وخصوصاً قواعد مسار الصوت: 9-11 سطراً، اسم القطعة في الخطّاف، والجمل التحفيزية من القائمة المعتمدة فقط.
 
-الأسلوب المطلوب: ${style}.
-
-المواصفات (هي المرجع الوحيد، استخدمها كلها ولا تضف إليها شيئاً):
-${voiceRewriteFactsBlock(fields)}
-
-القواعد الصارمة:
-- اكتب جملاً تسويقية متصلة وسلسة تُنسج فيها المواصفات، ولا تكتب قائمة أسطر لكل مواصفة (ممنوع سطر «الألوان: ...» أو سطر «المقاسات: ...» بصيغة قائمة).
-- كل الأرقام بالأرقام الإنجليزية (0-9) وكما هي تماماً بلا تغيير ولا تقريب.
-- أدرج كل مواصفة موجودة أعلاه: النوع والسعر والخصم والألوان والمقاسات والكمية.
-- ممنوع اختراع أي رقم أو سعر أو لون أو مقاس أو كمية، وممنوع كتابة أي رقم هاتف أو وسيلة تواصل.
-- اختم بجملة أو جملتين تحفيزيتين من هذه القائمة فقط، كما هي وفي أسطر مستقلة وبلا أرقام فيها:
-${persuasiveList}
-- النص الإعلاني قصير (حتى 60 كلمة) ومرتب، ويجوز إيموجي بسيط باعتدال.
-- أبرز السعر في البداية أو بشكل واضح.
+بيانات الطلب:
+${detailsJson}
 
 شكل الإجابة (التزم به حرفياً بلا أي سطر قبله أو بعده):
 ${VOICE_REWRITE_CORRECTED_MARKER}
 نص الكلام بعد تصحيح الإملاء
 ${VOICE_REWRITE_AD_MARKER}
-النص الإعلاني فقط بلا مقدمة ولا شرح ولا رموز تنسيق مثل النجوم`;
+النص الإعلاني فقط بلا مقدمة ولا شرح`;
 }
 
 export interface VoiceRewriteParsedResponse {
@@ -115,19 +126,19 @@ export interface VoiceRewriteValidation {
   ok: boolean;
   /** حقائق من كلام مروان غابت عن النص. */
   missing: string[];
-  /** أرقام أو ألوان في النص لم يذكرها مروان. */
+  /** أرقام أو ألوان أو جمل في النص لم يذكرها مروان. */
   invented: string[];
 }
 
 const SIZE_LETTER_TOKEN = /^(xs|s|m|l|xl|xxl|xxxl|2xl|3xl|4xl)$/i;
 
-/** كلمات تدل على جملة تحفيزية/حث على الطلب داخل الناتج. */
-const CTA_MARKERS = ['اطلب', 'الان', 'محدود', 'توصيل', 'النفاد', 'تخلص', 'استعجل', 'قبل ما'];
+/** كلمات تدل على جملة تحفيزية/حث أو ادعاء توصيل داخل الناتج («الآن» وحدها ظرف زمن محايد فلا تُفحص). */
+const CTA_MARKERS = ['اطلب', 'محدود', 'توصيل', 'النفاد', 'تخلص', 'استعجل', 'قبل ما'];
 const NORMALIZED_PERSUASIVE = VOICE_PERSUASIVE_LINES.map(line => normalizeArabicWords(line));
 
 /**
- * قاعدة مروان (03:42): الجمل التحفيزية مسموحة لكن من قائمة معتمدة فقط وبلا أرقام.
- * أي سطر فيه كلمة حث يجب أن يحوي جملة من القائمة المعتمدة كما هي، وإلا يُرفض.
+ * قاعدة مروان (03:42): الجمل التحفيزية مسموحة لكن من القائمة المعتمدة فقط وبلا أرقام.
+ * أي سطر فيه كلمة حث يجب أن يحوي جملة من القائمة كما هي، وإلا يُرفض.
  * الأسطر المحتوية أرقاماً طويلة (هاتف مثلاً) يحكمها مدقق الأرقام وحده.
  */
 function checkPersuasiveLines(output: string): boolean {
@@ -142,12 +153,21 @@ function checkPersuasiveLines(output: string): boolean {
   return true;
 }
 
+export interface VoiceRewriteValidateOptions {
+  /** لتدقيق تصحيح الإملاء (كلام مروان نفسه): بلا شرط عدد الأسطر ولا اسم القطعة في خطّاف. */
+  forTranscript?: boolean;
+}
+
 /**
- * يتحقق أن النص المعاد صياغته يحوي كل رقم ولون ومقاس ذكره مروان،
- * وأنه لم يخترع أي رقم أو لون جديد. الأرقام المسموح بها: أرقام النص الأصلي
- * (مثل «ثلاثة» ألوان) إضافة إلى 1 و2 للاستخدام النحوي.
+ * يتحقق أن النص المعاد صياغته يحوي كل رقم ولون ومقاس ذكره مروان واسم القطعة،
+ * وأنه لم يخترع أي رقم أو لون أو جملة تحفيزية خارج القائمة، وأن طوله 9-11 سطراً.
  */
-export function validateVoiceRewrite(fields: VoiceAdFields, output: string, sourceText: string): VoiceRewriteValidation {
+export function validateVoiceRewrite(
+  fields: VoiceAdFields,
+  output: string,
+  sourceText: string,
+  options: VoiceRewriteValidateOptions = {},
+): VoiceRewriteValidation {
   const missing: string[] = [];
   const invented: string[] = [];
   const trimmed = output.trim();
@@ -156,6 +176,18 @@ export function validateVoiceRewrite(fields: VoiceAdFields, output: string, sour
   }
   if (!checkPersuasiveLines(trimmed)) {
     invented.push('جملة تحفيزية غير معتمدة');
+  }
+
+  if (!options.forTranscript) {
+    const lineCount = trimmed.split('\n').map(line => line.trim()).filter(Boolean).length;
+    if (lineCount < VOICE_REWRITE_MIN_LINES || lineCount > VOICE_REWRITE_MAX_LINES) {
+      missing.push(`عدد الأسطر ${lineCount} خارج ${VOICE_REWRITE_MIN_LINES}-${VOICE_REWRITE_MAX_LINES}`);
+    }
+    // اسم القطعة لا يُسقط: الكلمة النوعية الأولى (فستان، طقم…) يجب أن تظهر.
+    const garment = normalizeArabicWords(clean(fields.productName)).split(' ')[0] ?? '';
+    if (garment && !normalizeArabicWords(trimmed).split(' ').includes(garment)) {
+      missing.push('اسم القطعة');
+    }
   }
 
   // فك المقاسات المدموجة بشرطة («24-26-28») حتى تُقرأ أرقاماً منفصلة.
