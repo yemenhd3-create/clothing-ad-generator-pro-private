@@ -57,6 +57,29 @@ export default function VoiceChat() {
   const processingRef = useRef<Set<string>>(new Set());
 
   const transcribeMutation = trpc.voice.transcribe.useMutation();
+  const rewriteMutation = trpc.voice.rewriteMarketing.useMutation();
+
+  /* يبني النص التسويقي: يحاول إعادة الصياغة بالذكاء الاصطناعي (نفس مفتاح الجهاز إن وجد)،
+     وعند أي فشل أو انقطاع اتصال يرجع للقالب المحلي بنفس الحقائق. يرجع أيضاً
+     تصحيح إملاء الكلام إن وجد ليظهر مكان التفريغ في البطاقة. */
+  const renderMarketing = async (source: string, variant: number): Promise<{ text: string; correctedSource?: string }> => {
+    const localTemplate = () => ({ text: toWesternDigits(buildVoiceMarketingText(parseVoiceTranscript(source), store ?? { storeName: '' }, variant)) });
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return localTemplate();
+    try {
+      const deviceKey = getVoiceAdKey();
+      const result = await rewriteMutation.mutateAsync({
+        sourceText: source,
+        styleIndex: variant,
+        ...(deviceKey ? { deviceTextKey: deviceKey } : {}),
+      });
+      return {
+        text: toWesternDigits(result.text),
+        correctedSource: result.correctedSource ? toWesternDigits(result.correctedSource) : undefined,
+      };
+    } catch {
+      return localTemplate();
+    }
+  };
 
   /* حمل البطاقات المحفوظة، وأعد أي بطاقة «تُعالج» إلى «معلقة» لأن التطبيق أُغلق وسط المعالجة. */
   useEffect(() => {
@@ -88,11 +111,6 @@ export default function VoiceChat() {
     void saveVoiceChatItem(item);
   };
 
-  const buildMarketing = (source: string, variant: number): string => {
-    const fields = parseVoiceTranscript(source);
-    return toWesternDigits(buildVoiceMarketingText(fields, store ?? { storeName: '' }, variant));
-  };
-
   /** يفرّغ تسجيل البطاقة عبر الخادم ثم يبني نصها محليًا. تُستدعى عند الإرسال وعند عودة الاتصال وعند «إعادة المحاولة». */
   const processItem = async (item: VoiceChatItem) => {
     if (!navigator.onLine || processingRef.current.has(item.id)) return;
@@ -109,7 +127,9 @@ export default function VoiceChat() {
         ...(deviceKey ? { deviceTranscriptionKey: deviceKey } : {}),
       });
       const transcript = toWesternDigits(result.text.trim());
-      persist({ ...processing, status: 'ready', transcript, marketing: buildMarketing(transcript, processing.variant) });
+      const rendered = await renderMarketing(transcript, processing.variant);
+      // إن صحّح النموذج إملاء الكلام يظهر التصحيح مكان التفريغ في البطاقة.
+      persist({ ...processing, status: 'ready', transcript: rendered.correctedSource ?? transcript, marketing: rendered.text });
     } catch (error) {
       if (!navigator.onLine) {
         persist({ ...processing, status: 'pending' });
@@ -226,11 +246,12 @@ export default function VoiceChat() {
   };
 
   /* «تغيير النص» يبني النسخة الجديدة من النص المعروض الحالي نفسه، فيدخل أي تعديل كتبه مروان بزر «تعديل» في القالب الجديد. */
-  const changeVariant = (item: VoiceChatItem) => {
+  const changeVariant = async (item: VoiceChatItem) => {
     const source = item.marketing || item.transcript;
     if (!source) return;
     const variant = item.variant + 1;
-    persist({ ...item, variant, marketing: buildMarketing(source, variant) });
+    const { text } = await renderMarketing(source, variant);
+    persist({ ...item, variant, marketing: text });
   };
 
   const saveEdit = (item: VoiceChatItem, text: string) => {

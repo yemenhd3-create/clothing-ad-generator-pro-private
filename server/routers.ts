@@ -16,8 +16,11 @@ import { generateMarketingTextWithFallback } from './marketingText';
 import { checkAiQuota, deductAiQuota, getUserAiQuotaStatus, listAiUsageLogs, logAiUsage, AI_FEATURE_COSTS } from './aiQuotaGate';
 import { generateLocalMarketingText, resolveMarketingTextPreferences } from '../shared/marketingText';
 import { transcribeVoiceAudio, VoiceTranscriptionError } from './voiceTranscription';
+import { rewriteVoiceMarketingText } from './voiceRewrite';
+import { parseVoiceTranscript } from '@shared/voiceFields';
+import { buildVoiceMarketingText } from '@shared/voiceMarketing';
 import { identifyVoiceAdKeyProvider, MAX_VOICE_AD_KEY_LENGTH, MIN_VOICE_AD_KEY_LENGTH } from '@shared/voiceAdKey';
-import { checkVoiceRateLimit } from './voiceRateLimit';
+import { checkVoiceRateLimit, checkVoiceRewriteRateLimit } from './voiceRateLimit';
 import { parseMerchantCommands } from '@shared/merchantAssistant';
 import { resolveLocalLeaderPlan } from '@shared/localLeader';
 
@@ -588,6 +591,66 @@ export const appRouter = router({
               ? 'مفتاح إعلان الصوت المحفوظ في جوالك مرفوض من الموفّر. استبدله من لوحة المطور أو احذفه ليعود مفتاح الخادم.'
               : (error instanceof Error ? error.message : 'تعذر تفريغ الصوت الآن. أعد المحاولة.'),
           });
+        }
+      }),
+
+    /* إعادة صياغة نص الإعلان بالنموذج النصي المجاني (Groq ثم Gemini) مع تدقيق الحقائق.
+       عند أي فشل يرجع القالب المحلي بنفس الحقول حتى لا يتوقف مسار مروان أبداً. */
+    rewriteMarketing: protectedProcedure
+      .input(z.object({
+        sourceText: z.string().min(2).max(2000),
+        styleIndex: z.number().int().min(0).max(100).optional(),
+        // مفتاح «إعلان الصوت» المحفوظ على الجهاز يعمل للنموذج النصي أيضاً (نفس مفتاح Groq/Gemini).
+        deviceTextKey: z.string().min(MIN_VOICE_AD_KEY_LENGTH).max(MAX_VOICE_AD_KEY_LENGTH).optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        await assertPersonalUserIsActive(ctx.user.id);
+        const limit = checkVoiceRewriteRateLimit(ctx.user.id);
+        if (!limit.allowed) {
+          const minutes = Math.max(1, Math.ceil((limit.retryAfterSeconds ?? 60) / 60));
+          throw new TRPCError({ code: 'TOO_MANY_REQUESTS', message: `وصلت حد التجربة المجاني. أعد المحاولة بعد ${minutes} دقيقة.` });
+        }
+        let groqApiKey = process.env.GROQ_API_KEY;
+        let geminiApiKey = process.env.GEMINI_API_KEY;
+        const deviceKey = input.deviceTextKey?.trim();
+        if (deviceKey) {
+          const deviceProvider = identifyVoiceAdKeyProvider(deviceKey);
+          if (!deviceProvider) {
+            throw new TRPCError({ code: 'BAD_REQUEST', message: 'صيغة مفتاح إعلان الصوت غير معروفة. استبدله من لوحة المطور بمفتاح Groq أو Gemini صحيح، أو احذفه ليعمل مفتاح الخادم.' });
+          }
+          if (deviceProvider === 'groq') groqApiKey = deviceKey; else geminiApiKey = deviceKey;
+        }
+        const styleIndex = input.styleIndex ?? 0;
+        const fields = parseVoiceTranscript(input.sourceText);
+        const startTime = Date.now();
+        try {
+          const result = await rewriteVoiceMarketingText(input.sourceText, styleIndex, {
+            groqApiKey,
+            groqModel: process.env.VOICE_GROQ_TEXT_MODEL,
+            geminiApiKey,
+            geminiModel: process.env.VOICE_GEMINI_MODEL,
+          });
+          await logAiUsage({
+            userId: ctx.user.id,
+            feature: 'voice_rewrite',
+            provider: result.provider,
+            model: result.provider === 'groq' ? (process.env.VOICE_GROQ_TEXT_MODEL || 'llama-3.1-8b-instant') : (process.env.VOICE_GEMINI_MODEL || 'gemini-2.0-flash'),
+            status: 'success',
+            responseTimeMs: Date.now() - startTime,
+          });
+          console.log(`[voice] rewrite via ${result.provider} for user ${ctx.user.id}${deviceKey ? ' (device key)' : ''}`);
+          return { text: result.text, source: 'ai' as const, correctedSource: result.correctedSource ?? null };
+        } catch (error) {
+          await logAiUsage({
+            userId: ctx.user.id,
+            feature: 'voice_rewrite',
+            provider: 'local',
+            model: 'local-template',
+            status: 'fallback_local',
+            responseTimeMs: Date.now() - startTime,
+          });
+          console.warn(`[voice] rewrite fallback to template for user ${ctx.user.id}: ${error instanceof Error ? error.message : 'unknown'}`);
+          return { text: buildVoiceMarketingText(fields, { storeName: '' }, styleIndex), source: 'template' as const, correctedSource: null };
         }
       }),
   }),

@@ -10,8 +10,9 @@ export const AI_FEATURE_COSTS = {
   connected_leader: 2,
   try_on: 10,
   remove_background: 5,
-  // التفريغ الصوتي المجاني لا يخصم رصيداً؛ القيد بحصة الساعة لكل مستخدم في voiceRateLimit.
+  // التفريغ الصوتي وإعادة الصياغة مجانيان بلا خصم رصيد؛ القيد بحصة الساعة لكل مستخدم في voiceRateLimit.
   voice_transcribe: 0,
+  voice_rewrite: 0,
 } as const;
 
 export type AiFeatureType = keyof typeof AI_FEATURE_COSTS;
@@ -31,7 +32,7 @@ export type AiQuotaCheckResult = {
 export type AiUsageLogInput = {
   userId?: number;
   accessCodeId?: number;
-  feature: AiFeatureType | 'marketing_text' | 'connected_leader' | 'try_on' | 'remove_background' | 'voice_transcribe';
+  feature: AiFeatureType | 'marketing_text' | 'connected_leader' | 'try_on' | 'remove_background' | 'voice_transcribe' | 'voice_rewrite';
   provider: string;
   model: string;
   status: 'success' | 'quota_exceeded' | 'fallback_local' | 'error';

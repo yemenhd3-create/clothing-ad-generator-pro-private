@@ -107,7 +107,15 @@ function numberWord(token: string): { value: number; kind: NumberKind } | null {
 }
 
 function digitValue(token: string): number | null {
-  const cleaned = token.replace(/[,٬]/g, '').replace(/[%٪]$/, '');
+  // التصاق حروف مثل «و26» و«ب5000»: تُزال البادئة عندما يليها رقم مباشرة.
+  let stripped = token;
+  for (const prefix of GLUE_PREFIXES) {
+    if (stripped.length > prefix.length + 1 && stripped.startsWith(prefix) && /[0-9]/.test(stripped[prefix.length])) {
+      stripped = stripped.slice(prefix.length);
+      break;
+    }
+  }
+  const cleaned = stripped.replace(/[,٬]/g, '').replace(/[%٪]$/, '');
   if (/^[0-9]+$/.test(cleaned)) return parseInt(cleaned, 10);
   const withThousand = cleaned.match(/^([0-9]+)(الف|الفين|الاف)$/);
   if (withThousand) {
@@ -231,7 +239,7 @@ export const VOICE_COLOR_EMOJI: Record<string, string> = {
 
 const COLOR_PREFIXES = ['وال', 'ال', 'و', 'ب', 'ل', 'ف'];
 
-function colorWord(token: string): string | null {
+export function colorWord(token: string): string | null {
   if (token in COLOR_WORDS) return COLOR_WORDS[token];
   // «ال» التعريف شائعة في الكلام («الأصفر») وتُزال مثل بقية الحروف الملتصقة.
   for (const prefix of COLOR_PREFIXES) {
@@ -289,7 +297,7 @@ const NAMED_SIZE_WORDS: Record<string, string> = {
   'كبير': 'كبير', 'كبيره': 'كبير',
 };
 
-function namedSizeWord(token: string): string | null {
+export function namedSizeWord(token: string): string | null {
   if (token in NAMED_SIZE_WORDS) return NAMED_SIZE_WORDS[token];
   for (const prefix of ['وال', 'و']) {
     if (token.length > prefix.length + 1 && token.startsWith(prefix)) {
