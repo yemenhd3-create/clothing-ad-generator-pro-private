@@ -60,7 +60,7 @@ function processModelResponse(raw: string, fields: ReturnType<typeof parseVoiceT
   let correctedSource: string | undefined;
   if (parsed.corrected && parsed.corrected !== sourceText.trim()) {
     const corrected = parsed.corrected.slice(0, 2000);
-    const correctedCheck = validateVoiceRewrite(fields, corrected, sourceText);
+    const correctedCheck = validateVoiceRewrite(fields, corrected, sourceText, { forTranscript: true });
     if (correctedCheck.ok) correctedSource = corrected;
   }
   return { text: marketing, correctedSource };

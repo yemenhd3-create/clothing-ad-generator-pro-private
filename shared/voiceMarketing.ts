@@ -83,80 +83,84 @@ function colorsSentence(colors: string[]): string {
   return colors.map(c => (c.startsWith('ال') ? c : `ال${c}`)).join(' و');
 }
 
-/** قالب ١: حماسي يبدأ بالسعر في جمل متدفقة، لا قائمة مواصفات. */
+const SEPARATOR = '━━━━━━━━━━';
+
+/* القوالب الأربعة على هيكل المسار الأول والثاني الذي أعجب مروان (تعديل 04:07):
+   خطّاف فيه اسم القطعة + فاصل + جملة وصف + أسطر الحقائق + جملتان تحفيزيتان،
+   9-11 سطراً. كل سطر بصياغة يفهمها parseVoiceTranscript عند إعادة البناء. */
+
+/** قالب ١: حماسي بخطّاف «عرض لا يفوت». */
 function templatePriceFirst(parts: VoiceAdParts, currency: string): string[] {
   const lines: string[] = [];
+  lines.push(parts.name ? `🔥 *عرض لا يفوت: ${parts.name}*` : '🔥 *عرض لا يفوت*', SEPARATOR);
+  lines.push('قطعة جميلة تليق ببناتك وبمناسباتهن');
   const price = pricePhrase(parts, currency);
-  const opening = [price ? `🔥 *${price}*` : '', parts.discount ? `مع خصم ${parts.discount}%` : ''].filter(Boolean).join(' ');
-  if (opening) lines.push(opening);
-  let second = parts.name ? `*${parts.name}* متوفر الآن` : '';
+  if (price) lines.push(`*${price}*`);
+  if (parts.discount) lines.push(`🎁 خصم ${parts.discount}%`);
   const colors = colorsSentence(parts.colors);
-  if (colors) second += `${second ? ' ' : ''}بالوان ${colors}`;
-  if (second) lines.push(second);
-  let third = parts.sizes.length ? `والمقاسات ${parts.sizes.join(' و')}` : '';
-  if (parts.quantity) third += `${third ? '، و' : ''}الكمية ${parts.quantity} قطعة`;
-  if (third) lines.push(third);
-  if (parts.code) lines.push(`🏷 كود القطعة: ${parts.code}`);
+  if (colors) lines.push(`الألوان: ${colors}`);
+  if (parts.sizes.length) lines.push(`المقاسات: ${parts.sizes.join(' و')}`);
+  if (parts.quantity) lines.push(`الكمية: ${parts.quantity} قطعة`);
+  if (parts.age) lines.push(`العمر: ${parts.age}`);
+  if (parts.code) lines.push(`كود القطعة: ${parts.code}`);
   if (parts.campaign) lines.push(`🎊 ${parts.campaign}`);
-  if (parts.age) lines.push(`*العمر:* ${parts.age}`);
   lines.push(`⏳ ${VOICE_PERSUASIVE_LINES[0]}`, `🚚 ${VOICE_PERSUASIVE_LINES[2]}`);
   return lines;
 }
 
-/** قالب ٢: هادئ يبدأ بالقطعة بجملة غزل قصيرة. */
+/** قالب ٢: هادئ بخطّاف «جمال يستاهل». */
 function templateNameFirst(parts: VoiceAdParts, currency: string): string[] {
   const lines: string[] = [];
-  if (parts.name) lines.push(`✨ *${parts.name}* متوفر الآن، قطعة تستاهلها بنتك`);
+  lines.push(parts.name ? `✨ *${parts.name}* ✨` : '✨ *قطعة مميزة* ✨', SEPARATOR);
+  lines.push('جمال ورقة يستاهلها كل بيت');
   const price = pricePhrase(parts, currency);
-  const priceBits = [price ? `*${price}*` : '', parts.discount ? `خصم ${parts.discount}%` : ''].filter(Boolean).join('، ');
-  if (priceBits) lines.push(`💰 ${priceBits}`);
+  if (price) lines.push(`السعر *${price}*`);
+  if (parts.discount) lines.push(`خصم ${parts.discount}%`);
   const colors = colorsSentence(parts.colors);
-  let specs = colors ? `الوانها ${colors}` : '';
-  if (parts.sizes.length) specs += `${specs ? '، ' : ''}والمقاسات ${parts.sizes.join(' و')}`;
-  if (parts.quantity) specs += `${specs ? '، و' : ''}الكمية ${parts.quantity} قطعة`;
-  if (specs) lines.push(specs);
-  if (parts.code) lines.push(`🏷 كود القطعة: ${parts.code}`);
+  if (colors) lines.push(`الوانها ${colors}`);
+  if (parts.sizes.length) lines.push(`مقاسات ${parts.sizes.join(' و')}`);
+  if (parts.quantity) lines.push(`متوفر منها ${parts.quantity} قطعة`);
+  if (parts.age) lines.push(`العمر: ${parts.age}`);
+  if (parts.code) lines.push(`كود القطعة: ${parts.code}`);
   if (parts.campaign) lines.push(`🎊 ${parts.campaign}`);
-  if (parts.age) lines.push(`*العمر:* ${parts.age}`);
   lines.push(`✨ ${VOICE_PERSUASIVE_LINES[3]}`, `🚚 ${VOICE_PERSUASIVE_LINES[2]}`);
   return lines;
 }
 
-/** قالب ٣: يبدأ بالخصم والتوفير بجملة مشوقة. */
+/** قالب ٣: يبدأ بالخصم والتوفير. */
 function templateChecklist(parts: VoiceAdParts, currency: string): string[] {
   const lines: string[] = [];
-  if (parts.discount) lines.push(`🎁 *خصم ${parts.discount}%* حقيقي، وفّري من السعر`);
+  if (parts.discount) lines.push(`🎁 *خصم ${parts.discount}% حقيقي*`, SEPARATOR);
+  else if (parts.name) lines.push(`🎁 *${parts.name}*`, SEPARATOR);
+  if (parts.name) lines.push(`${parts.name} متوفر الآن`);
   const price = pricePhrase(parts, currency);
-  if (parts.name) lines.push(price ? `*${parts.name}* ${price}` : `*${parts.name}*`);
-  else if (price) lines.push(`*${price}*`);
+  if (price) lines.push(`*${price}*`);
   const colors = colorsSentence(parts.colors);
-  let specs = colors ? `الوان ${colors}` : '';
-  if (parts.sizes.length) specs += `${specs ? '، ' : ''}والمقاسات ${parts.sizes.join(' و')}`;
-  if (parts.quantity) specs += `${specs ? '، و' : ''}الكمية ${parts.quantity} قطعة`;
-  if (specs) lines.push(specs);
-  if (parts.code) lines.push(`🏷 كود القطعة: ${parts.code}`);
+  if (colors) lines.push(`الوان ${colors}`);
+  if (parts.sizes.length) lines.push(`المقاسات ${parts.sizes.join(' و')}`);
+  if (parts.quantity) lines.push(`الكمية ${parts.quantity} قطعة`);
+  if (parts.age) lines.push(`العمر: ${parts.age}`);
+  if (parts.code) lines.push(`كود القطعة: ${parts.code}`);
   if (parts.campaign) lines.push(`🎊 ${parts.campaign}`);
-  if (parts.age) lines.push(`*العمر:* ${parts.age}`);
   lines.push(`⏳ ${VOICE_PERSUASIVE_LINES[4]}`, `🚚 ${VOICE_PERSUASIVE_LINES[2]}`);
   return lines;
 }
 
-/** قالب ٤: خفيف بجمل قصيرة جداً. */
+/** قالب ٤: خفيف بخطّاف «لأميرتك الصغيرة». */
 function templateHeadline(parts: VoiceAdParts, currency: string): string[] {
   const lines: string[] = [];
-  if (parts.name) lines.push(`🎉 *${parts.name}* متوفر 🎉`);
+  lines.push(parts.name ? `🎀 *لأميرتك الصغيرة: ${parts.name}*` : '🎀 *لأميرتك الصغيرة*', SEPARATOR);
   const price = pricePhrase(parts, currency);
   const priceBits = [price ? `*${price}*` : '', parts.discount ? `خصم ${parts.discount}%` : ''].filter(Boolean).join('، ');
   if (priceBits) lines.push(`🔥 ${priceBits}`);
   const colors = colorsSentence(parts.colors);
-  let specs = colors ? `الوانها ${colors}` : '';
-  if (parts.sizes.length) specs += `${specs ? '، ' : ''}ومقاسات ${parts.sizes.join(' و')}`;
-  if (parts.quantity) specs += `${specs ? '، و' : ''}الكمية ${parts.quantity} قطعة`;
-  if (specs) lines.push(specs);
-  if (parts.code) lines.push(`🏷 كود القطعة: ${parts.code}`);
+  if (colors) lines.push(`الوانها ${colors}`);
+  if (parts.sizes.length) lines.push(`ومقاسات ${parts.sizes.join(' و')}`);
+  if (parts.quantity) lines.push(`الكمية ${parts.quantity} قطعة`);
+  if (parts.age) lines.push(`العمر: ${parts.age}`);
+  if (parts.code) lines.push(`كود القطعة: ${parts.code}`);
   if (parts.campaign) lines.push(`🎊 ${parts.campaign}`);
-  if (parts.age) lines.push(`*العمر:* ${parts.age}`);
-  lines.push(`🎀 ${VOICE_PERSUASIVE_LINES[5]}`, `⏳ ${VOICE_PERSUASIVE_LINES[1]}`);
+  lines.push(`🎀 ${VOICE_PERSUASIVE_LINES[5]}`, `⏳ ${VOICE_PERSUASIVE_LINES[1]}`, `🚚 ${VOICE_PERSUASIVE_LINES[2]}`);
   return lines;
 }
 
