@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildVoiceMarketingText, VOICE_MARKETING_VARIANTS } from '../shared/voiceMarketing';
+import { buildVoiceMarketingText, appendVoiceStorePhone, VOICE_MARKETING_VARIANTS, VOICE_PERSUASIVE_LINES } from '../shared/voiceMarketing';
 import { parseVoiceTranscript, EMPTY_VOICE_FIELDS } from '../shared/voiceFields';
 
 const STORE = { storeName: 'متجر لمسة', deliveryPhone: '775565956', storePhone: '738641371' };
@@ -67,15 +67,15 @@ describe('buildVoiceMarketingText — قاعدة مروان', () => {
     }
   });
 
-  it('لا يضيف شيئاً لم يُقل: بلا إلحاح وبلا هاتف وبلا اسم متجر', () => {
+  it('بلا هاتف ولا اسم متجر في القالب، والجمل التحفيزية من القائمة المعتمدة (قاعدة 03:42)', () => {
     for (let v = 0; v < VOICE_MARKETING_VARIANTS; v++) {
       const text = buildVoiceMarketingText(parseVoiceTranscript('عباية بثلاثين ألف'), STORE, v);
-      expect(text).not.toContain('اطلبي');
-      expect(text).not.toContain('محدود');
       expect(text).not.toContain('775565956');
       expect(text).not.toContain('738641371');
       expect(text).not.toContain('متجر لمسة');
       expect(text).toContain('30000');
+      // كل قالب ينهي بجملة تحفيزية معتمدة بلا أرقام
+      expect(VOICE_PERSUASIVE_LINES.some(line => text.includes(line))).toBe(true);
     }
   });
 
@@ -89,7 +89,7 @@ describe('buildVoiceMarketingText — قاعدة مروان', () => {
     expect(text).toContain('كود القطعة: E193');
     expect(text).toContain('عروض نهاية السنة');
     expect(text).toContain('من 3 إلى 6 سنوات');
-    expect(text).toContain('24 - 26 - 28');
+    expect(text).toContain('24 و26 و28');
   });
 
   it('يبقي الإيموجي ضمن القائمة الآمنة لأندرويد في كل القوالب', () => {
@@ -105,5 +105,11 @@ describe('buildVoiceMarketingText — قاعدة مروان', () => {
   it('يعمل بلا سعر وبلا ألوان من الحقول الفارغة', () => {
     const text = buildVoiceMarketingText({ ...EMPTY_VOICE_FIELDS, productName: 'فستان', colors: [], sizes: [] }, STORE);
     expect(text).toContain('فستان');
+  });
+
+  it('appendVoiceStorePhone يضيف الهاتف المحفوظ مرة واحدة فقط ولا شيء بلا رقم', () => {
+    expect(appendVoiceStorePhone('نص', STORE)).toBe('نص\n📞 للطلب وخدمة التوصيل: 775565956');
+    expect(appendVoiceStorePhone('نص 775565956', STORE)).toBe('نص 775565956');
+    expect(appendVoiceStorePhone('نص', { storeName: 'بلا هاتف' })).toBe('نص');
   });
 });
