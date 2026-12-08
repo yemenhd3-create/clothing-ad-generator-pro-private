@@ -7,6 +7,7 @@ export interface VoiceAdFields {
   price: string;
   oldPrice: string;
   discount: string;
+  quantity: string;
   colors: string[];
   sizes: string[];
   ageFrom: string;
@@ -21,6 +22,7 @@ export const EMPTY_VOICE_FIELDS: VoiceAdFields = {
   price: '',
   oldPrice: '',
   discount: '',
+  quantity: '',
   colors: [],
   sizes: [],
   ageFrom: '',
@@ -44,7 +46,7 @@ export function normalizeArabicWords(text: string): string {
     .replace(/ى/g, 'ي')
     .replace(/[٠-٩]/g, d => String(AR_INDIC.indexOf(d)))
     .replace(/[۰-۹]/g, d => String(EXT_AR_INDIC.indexOf(d)))
-    .replace(/[،,؛;:.!؟?«»"'“”()\[\]]/g, ' ')
+    .replace(/[،,؛;:.!؟?«»"'“”()\[\]*~]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -105,7 +107,7 @@ function numberWord(token: string): { value: number; kind: NumberKind } | null {
 }
 
 function digitValue(token: string): number | null {
-  const cleaned = token.replace(/[,٬]/g, '');
+  const cleaned = token.replace(/[,٬]/g, '').replace(/[%٪]$/, '');
   if (/^[0-9]+$/.test(cleaned)) return parseInt(cleaned, 10);
   const withThousand = cleaned.match(/^([0-9]+)(الف|الفين|الاف)$/);
   if (withThousand) {
@@ -208,6 +210,9 @@ const COLOR_WORDS: Record<string, string> = {
   'سماوي': 'سماوي', 'كحلي': 'كحلي', 'ذهبي': 'ذهبي', 'فضي': 'فضي', 'بيج': 'بيج',
   'عنابي': 'عنابي', 'فوشي': 'فوشي', 'نيلي': 'نيلي', 'موف': 'موف', 'كريمي': 'كريمي',
   'خمري': 'خمري', 'تركواز': 'تركواز', 'زيتي': 'زيتي', 'بنفسج': 'بنفسجي',
+  // الصيغ المؤنثة الشائعة في الكلام: «سوداء» و«حمراء»…
+  'سوداء': 'أسود', 'حمراء': 'أحمر', 'بيضاء': 'أبيض',
+  'صفراء': 'أصفر', 'خضراء': 'أخضر', 'زرقاء': 'أزرق',
 };
 
 /** إيموجي لكل لون من القائمة البيضاء الآمنة لأندرويد في shared/marketingText. */
@@ -224,9 +229,12 @@ export const VOICE_COLOR_EMOJI: Record<string, string> = {
   'أسود': '🌙',
 };
 
+const COLOR_PREFIXES = ['وال', 'ال', 'و', 'ب', 'ل', 'ف'];
+
 function colorWord(token: string): string | null {
   if (token in COLOR_WORDS) return COLOR_WORDS[token];
-  for (const prefix of GLUE_PREFIXES) {
+  // «ال» التعريف شائعة في الكلام («الأصفر») وتُزال مثل بقية الحروف الملتصقة.
+  for (const prefix of COLOR_PREFIXES) {
     if (token.length > prefix.length + 1 && token.startsWith(prefix)) {
       const stripped = COLOR_WORDS[token.slice(prefix.length)];
       if (stripped) return stripped;
@@ -246,6 +254,7 @@ const FIELD_STOP_WORDS = new Set([
   'مقاس', 'مقاسات', 'عمر', 'سنوات', 'سنه', 'السعر', 'سعر', 'سعرها', 'خصم', 'كان',
   'بدل', 'بدلا', 'القديم', 'قبل', 'ريال', 'الي', 'الى', 'الف', 'الفين', 'الاف',
   'ب', 'بس', 'فقط', 'اللون', 'الوان', 'لون', 'كود', 'عرض', 'عروض',
+  'الكميه', 'كميه', 'العدد', 'عدد', 'متوفر', 'متوفره', 'لدينا',
 ]);
 
 const CAMPAIGN_PATTERNS: Array<{ match: RegExp; label: string }> = [
@@ -261,7 +270,36 @@ const CAMPAIGN_PATTERNS: Array<{ match: RegExp; label: string }> = [
 
 const SIZE_LETTERS = /^(xs|s|m|l|xl|xxl|xxxl|2xl|3xl|4xl)$/i;
 const OLD_PRICE_HINTS = new Set(['كان', 'بدل', 'بدلا', 'القديم', 'قبل']);
-const AGE_JOINERS = new Set(['الي', 'الى', 'حتي', 'لحد', 'ل']);
+const QUANTITY_PREV_HINTS = new Set(['الكميه', 'كميه', 'العدد', 'عدد']);
+const QUANTITY_NEXT_HINTS = new Set(['قطعه', 'قطع', 'حبه', 'حبات']);
+
+const SIZE_ANCHOR_WORDS = new Set(['مقاس', 'مقاسات', 'مقاسا']);
+
+/** يتعرف إلى كلمة المقاس حتى مع «ال» التعريف أو الواو الملتصقة («المقاسات»، «والمقاس»). */
+function sizeAnchorWord(token: string): boolean {
+  if (SIZE_ANCHOR_WORDS.has(token)) return true;
+  return SIZE_ANCHOR_WORDS.has(token.replace(/^(وال|ال|و)/, ''));
+}
+
+/** مقاسات مسماة شائعة في الكلام اليمني: صغير ووسط/متوسط وكبير بصيغتيهما. */
+const NAMED_SIZE_WORDS: Record<string, string> = {
+  'صغير': 'صغير', 'صغيره': 'صغير',
+  'وسط': 'وسط', 'وسطه': 'وسط',
+  'متوسط': 'متوسط', 'متوسطه': 'متوسط',
+  'كبير': 'كبير', 'كبيره': 'كبير',
+};
+
+function namedSizeWord(token: string): string | null {
+  if (token in NAMED_SIZE_WORDS) return NAMED_SIZE_WORDS[token];
+  for (const prefix of ['وال', 'و']) {
+    if (token.length > prefix.length + 1 && token.startsWith(prefix)) {
+      const stripped = NAMED_SIZE_WORDS[token.slice(prefix.length)];
+      if (stripped) return stripped;
+    }
+  }
+  return null;
+}
+const AGE_JOINERS = new Set(['من', 'الي', 'الى', 'حتي', 'لحد', 'ل']);
 const AGE_WORDS = new Set(['سنوات', 'سنه', 'عام', 'اعوام']);
 
 /** يحوّل التفريغ الصوتي العربي إلى حقول الإعلان. دفاعي بالكامل: لا يرمي أخطاءً أبداً. */
@@ -306,7 +344,16 @@ export function parseVoiceTranscript(transcript: string): VoiceAdFields {
       }
     }
 
-    // 2ج. العمر: «من ثلاث إلى ست سنوات» أو «عمر خمس سنوات»
+    // 2ج. الكمية: «الكمية ٥٠ قطعة» أو «متوفر ٣٠ قطعة»
+    for (let k = 0; k < hits.length; k++) {
+      if (claimed.has(k)) continue;
+      if (QUANTITY_PREV_HINTS.has(prevToken(hits[k])) || QUANTITY_NEXT_HINTS.has(nextToken(hits[k]))) {
+        if (!fields.quantity) fields.quantity = String(hits[k].value);
+        claimed.add(k);
+      }
+    }
+
+    // 2د. العمر: «من ثلاث إلى ست سنوات» أو «عمر خمس سنوات»
     for (let k = 0; k + 1 < hits.length; k++) {
       if (claimed.has(k) || claimed.has(k + 1)) continue;
       const between = tokens.slice(hits[k].end + 1, hits[k + 1].start);
@@ -334,10 +381,10 @@ export function parseVoiceTranscript(transcript: string): VoiceAdFields {
       }
     }
 
-    // 2د. المقاسات: بعد «مقاس» أو «مقاسات»
+    // 2هـ. المقاسات: بعد «مقاس» أو «مقاسات» (ومع «ال» التعريف)
     const sizeAnchors: number[] = [];
     tokens.forEach((token, idx) => {
-      if (token === 'مقاس' || token === 'مقاسات' || token === 'مقاسا') sizeAnchors.push(idx);
+      if (sizeAnchorWord(token)) sizeAnchors.push(idx);
     });
     for (const anchor of sizeAnchors) {
       for (let k = 0; k < hits.length; k++) {
@@ -357,10 +404,15 @@ export function parseVoiceTranscript(transcript: string): VoiceAdFields {
         const dashed = tokens[t].match(/^([0-9]{2})(-[0-9]{2})+$/);
         if (dashed) tokens[t].split('-').forEach(part => fields.sizes.push(part));
       }
+      // مقاسات بالأسماء: «متوسط وصغير وكبير»
+      for (let t = anchor + 1; t <= Math.min(anchor + 8, tokens.length - 1); t++) {
+        const named = namedSizeWord(tokens[t]);
+        if (named) fields.sizes.push(named);
+      }
     }
     fields.sizes = Array.from(new Set(fields.sizes)).slice(0, 8);
 
-    // 2هـ. السعر: أول مقطع غير مصنّف فيه ألف أو قيمة كبيرة
+    // 2و. السعر: أول مقطع غير مصنّف فيه ألف أو قيمة كبيرة
     for (let k = 0; k < hits.length; k++) {
       if (claimed.has(k)) continue;
       const next = nextToken(hits[k]);

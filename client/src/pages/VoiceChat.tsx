@@ -88,8 +88,8 @@ export default function VoiceChat() {
     void saveVoiceChatItem(item);
   };
 
-  const buildMarketing = (transcript: string, variant: number): string => {
-    const fields = parseVoiceTranscript(transcript);
+  const buildMarketing = (source: string, variant: number): string => {
+    const fields = parseVoiceTranscript(source);
     return toWesternDigits(buildVoiceMarketingText(fields, store ?? { storeName: '' }, variant));
   };
 
@@ -225,10 +225,12 @@ export default function VoiceChat() {
     void processItem({ ...item, status: 'pending' });
   };
 
+  /* «تغيير النص» يبني النسخة الجديدة من النص المعروض الحالي نفسه، فيدخل أي تعديل كتبه مروان بزر «تعديل» في القالب الجديد. */
   const changeVariant = (item: VoiceChatItem) => {
-    if (!item.transcript) return;
+    const source = item.marketing || item.transcript;
+    if (!source) return;
     const variant = item.variant + 1;
-    persist({ ...item, variant, marketing: buildMarketing(item.transcript, variant) });
+    persist({ ...item, variant, marketing: buildMarketing(source, variant) });
   };
 
   const saveEdit = (item: VoiceChatItem, text: string) => {
