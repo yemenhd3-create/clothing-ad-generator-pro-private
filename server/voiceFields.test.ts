@@ -89,3 +89,45 @@ describe('parseVoiceTranscript', () => {
     expect(fields.colors).toEqual(['أحمر', 'أزرق']);
   });
 });
+
+describe('parseVoiceTranscript — حقائق مروان المنطوقة', () => {
+  it('يستخرج كل حقائق جملة مروان الحرفية بلا إسقاط', () => {
+    const fields = parseVoiceTranscript(
+      'فستان بناتي جميل جدا متوفر لدينا ثلاثة الوان الاصفر والاسود والرمادي الكمية ٥٠ قطعة السعر ٥ الف ريال خصم ٢٠% المقاسات متوسط وصغير وكبير'
+    );
+    expect(fields.productName).toContain('فستان بناتي');
+    expect(fields.price).toBe('5000');
+    expect(fields.discount).toBe('20');
+    expect(fields.quantity).toBe('50');
+    expect(fields.colors).toEqual(['أصفر', 'أسود', 'رمادي']);
+    expect(fields.sizes).toEqual(['متوسط', 'صغير', 'كبير']);
+  });
+
+  it('يلتقط اللون الأول حتى مع «ال» التعريف («الأصفر»)', () => {
+    const fields = parseVoiceTranscript('فستان الوان الاحمر والاسود والابيض');
+    expect(fields.colors).toEqual(['أحمر', 'أسود', 'أبيض']);
+  });
+
+  it('يفهم الألوان المؤنثة في الكلام («سوداء»)', () => {
+    const fields = parseVoiceTranscript('عباية سوداء الكمية ٣٠ قطعة السعر ١٢ ألف ريال');
+    expect(fields.colors).toEqual(['أسود']);
+    expect(fields.quantity).toBe('30');
+    expect(fields.price).toBe('12000');
+  });
+
+  it('يفهم الخصم الملتصق بعلامة النسبة بصيغتيها', () => {
+    expect(parseVoiceTranscript('فستان بخمسة آلاف خصم ٢٠%').discount).toBe('20');
+    expect(parseVoiceTranscript('فستان بخمسة آلاف خصم ١٥٪').discount).toBe('15');
+  });
+
+  it('يفهم «المقاسات» بأل التعريف والمقاسات المسماة', () => {
+    const fields = parseVoiceTranscript('فستان المقاسات وسط وكبير');
+    expect(fields.sizes).toEqual(['وسط', 'كبير']);
+  });
+
+  it('يلتقط الكمية بكلمة قطعة حتى بدون كلمة الكمية', () => {
+    const fields = parseVoiceTranscript('طقم ولادي متوفر ٢٥ قطعة بثلاثة آلاف');
+    expect(fields.quantity).toBe('25');
+    expect(fields.price).toBe('3000');
+  });
+});
