@@ -262,6 +262,7 @@ export function ensureAndroidSafeEmoji(text: string): string {
     .replace(/\u200D/g, '')   // أوصال ZWJ اليتيمة بعد حذف جزء من تسلسل مركب
     .replace(/\u20E3/g, '')   // غلاف keycap اليتيم
     .replace(/[ \t]{2,}/g, ' ')
+    .replace(/^ +/gm, '')     // مسافة بادئة بقيت بعد حذف رمز أول السطر (مثل 📍)
     .replace(/ +$/gm, '');
 }
 
