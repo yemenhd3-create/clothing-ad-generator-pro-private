@@ -158,6 +158,32 @@ describe('محرك النصوص التسويقية وقواعد واتساب', (
     expect(fetchMock.mock.calls[0]?.[0]).toBe('https://api.groq.com/openai/v1/chat/completions');
   });
 
+  it('ينقي رد النموذج من كلام المساعد وأغلفة الكود والمحارف التالفة قبل بناء الإعلان', async () => {
+    mockStoredProviders.mockResolvedValueOnce([
+      {
+        id: 'prov-groq-2',
+        name: 'Groq Llama 3',
+        baseUrl: 'https://api.groq.com/openai/v1',
+        model: 'llama-3.3-70b-versatile',
+        apiKey: 'gsk_test123',
+      },
+    ]);
+
+    const dirty = 'إليك النص التسويقي:\nفستان صيفي بأناقة فائقة ولمسة ناعمة 🌈 تخطف الأنظار.؜\nتمت إضافة طلبك وهو جاهز الآن للتنفيذ';
+    const fetchMock = vi.fn().mockResolvedValueOnce(modelResponse(dirty));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await generateMarketingTextWithFallback(details, { tone: 'formal', length: 'medium', goal: 'inquiry' });
+
+    expect(result.source).toBe('cloud');
+    expect(result.text).toContain('فستان صيفي بأناقة فائقة');
+    expect(result.text).not.toContain('إليك');
+    expect(result.text).not.toContain('تمت');
+    expect(result.text).not.toContain('🌈');
+    expect(result.text).not.toContain('؜');
+    expect(result.text).toContain('770976559');
+  });
+
   it('ينتقل للمزود المخزن التالي عند تعثر المزود الأول بنظام التدوير والتهدئة', async () => {
     mockStoredProviders.mockResolvedValueOnce([
       {

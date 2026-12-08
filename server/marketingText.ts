@@ -4,6 +4,7 @@ import {
   buildWhatsAppUserPrompt,
   cleanForWhatsApp,
   ensureAndroidSafeEmoji,
+  stripAssistantArtifacts,
   formatMarketingTextForWhatsApp,
   generateLocalMarketingText,
   resolveMarketingTextPreferences,
@@ -42,21 +43,22 @@ function isUsableMarketingText(text: string) {
 
 function extractGeneratedText(content: string): string {
   if (!content) return '';
+  const finish = (text: string) => stripAssistantArtifacts(cleanForWhatsApp(text));
   const trimmed = content.trim();
   try {
     const parsed = JSON.parse(trimmed) as { text?: unknown };
-    if (typeof parsed?.text === 'string') return cleanForWhatsApp(parsed.text);
+    if (typeof parsed?.text === 'string') return finish(parsed.text);
   } catch {
     // not raw JSON
   }
   const cleaned = trimmed.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
   try {
     const parsed = JSON.parse(cleaned) as { text?: unknown };
-    if (typeof parsed?.text === 'string') return cleanForWhatsApp(parsed.text);
+    if (typeof parsed?.text === 'string') return finish(parsed.text);
   } catch {
     // not JSON in fence
   }
-  return cleanForWhatsApp(cleaned);
+  return finish(cleaned);
 }
 
 async function askOpenAiCompatibleModel(

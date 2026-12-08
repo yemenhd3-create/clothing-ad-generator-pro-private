@@ -52,6 +52,31 @@ describe('rewriteVoiceMarketingText', () => {
     expect(result.provider).toBe('gemini');
     expect(result.text).not.toContain('24');
   });
+  it('ينقي الإعلان من كلام المساعد بعد علامة الإعلان ومن الرموز غير الآمنة', async () => {
+    const dirty = VALID_AD + '\n🌈 ألوان زاهية\nتمت إضافة طلبك وهو جاهز الآن للتنفيذ\nهل تريد تعديلاً؟';
+    const fetchImpl = vi.fn(async () => groqOk(dirty)) as unknown as typeof fetch;
+    const result = await rewriteVoiceMarketingText(SOURCE, 0, { groqApiKey: 'g', fetchImpl });
+    expect(result.text).not.toContain('تمت');
+    expect(result.text).not.toContain('هل تريد');
+    expect(result.text).not.toContain('🌈');
+    expect(result.text).toContain('5000');
+    expect(result.text).toContain('اطلبي الآن');
+  });
+  it('ينقي الرد الذي يفتقد علامات الفصل من مقدمة المساعد', async () => {
+    const fetchImpl = vi.fn(async () => groqOk('بالطبع، إليك الإعلان:\n' + VALID_AD)) as unknown as typeof fetch;
+    const result = await rewriteVoiceMarketingText(SOURCE, 0, { groqApiKey: 'g', fetchImpl });
+    expect(result.text).not.toContain('بالطبع');
+    expect(result.text).not.toContain('إليك');
+    expect(result.text).toContain('فستان بناتي جميل جدا');
+  });
+  it('يزيل محارف التحكم التالفة من الإعلان والتصحيح', async () => {
+    const dirtyAd = VALID_AD.replace('*ب 5000 ريال فقط*', '*ب 5000\uFFFD ريال فقط*');
+    const fetchImpl = vi.fn(async () => groqOk(dirtyAd, SOURCE.replace('الوان', 'ألوان') + '؜')) as unknown as typeof fetch;
+    const result = await rewriteVoiceMarketingText(SOURCE, 0, { groqApiKey: 'g', fetchImpl });
+    expect(result.text).not.toContain('\uFFFD');
+    expect(result.correctedSource).toBeDefined();
+    expect(result.correctedSource).not.toContain('؜');
+  });
   it('يرمي عند فشل المزودين ليستبدل الموجه بالقالب', async () => {
     const fetchImpl = vi.fn(async () => new Response('{}', { status: 500 })) as unknown as typeof fetch;
     await expect(rewriteVoiceMarketingText(SOURCE, 0, { groqApiKey: 'g', geminiApiKey: 'x', fetchImpl }))

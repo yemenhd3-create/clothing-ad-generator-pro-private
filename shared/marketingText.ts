@@ -223,6 +223,70 @@ export function normalizeMarketingCurrency(raw?: string): string {
     .trim() || 'ريال';
 }
 
+/** محارف تحكم وعلامات اتجاه وبدائل غير مرئية تظهر كرموز تالفة على الجهاز. */
+const CORRUPT_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u061C\uFEFF\uFFFD\u200B\u200C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
+
+/**
+ * يصلح ترميز UTF-8 الذي قُرئ خطأً كلاتيني (mojibake مثل «ÙØ³ØªØ§Ù»).
+ * يعمل فقط عند غياب أي حرف عربي سليم ووجود بصمات واضحة، ويرجع الأصل عند الشك.
+ */
+function repairMojibake(text: string): string {
+  if (/[\u0600-\u06FF]/.test(text)) return text;
+  const fingerprints = text.match(/[ÃØÙÐÑð]/g);
+  if (!fingerprints || fingerprints.length < 3) return text;
+  const bytes: number[] = [];
+  for (const char of text) {
+    const cp = char.codePointAt(0) || 0;
+    if (cp > 0xff) return text;
+    bytes.push(cp);
+  }
+  try {
+    const repaired = new TextDecoder('utf-8', { fatal: true }).decode(new Uint8Array(bytes));
+    return /[\u0600-\u06FF]/.test(repaired) ? repaired : text;
+  } catch {
+    return text;
+  }
+}
+
+/** أوائل أسطر تحدث المساعد عن نفسه أو عن الطلب، لا تنتمي لنص إعلان. */
+const ASSISTANT_LINE_STARTS = [
+  'إليك', 'تفضل', 'تفضّل', 'بالطبع', 'حسناً', 'حسنا', 'بالتأكيد', 'بكل سرور',
+  'قمت ', 'سأقوم', 'أعددت', 'جهزت', 'جهّزت', 'أتمنى', 'آمل',
+  'يمكنك', 'هل تريد', 'هل تحب', 'هل تحتاج', 'أخبرني', 'لا تتردد',
+  'ملاحظة', 'نص الإعلان', 'النص الإعلاني', 'النص التسويقي', 'إعلانك', 'جاهز',
+  'إذا أردت', 'إن أردت', 'أستطيع', 'يمكنني', 'سوف ', 'الإعلان:', 'النص:',
+];
+
+/** سطر فواصل Markdown/كود فقط (--- أو === أو *** أو ``` أو ___) مع السماح بفاصل ━ الإعلاني. */
+const DECORATIVE_ONLY_LINE = /^[\-=_*`~\s]{2,}$/;
+
+/**
+ * ينقّي رد النموذج ليخرج الإعلان وحده: يزيل كلام المساعد عن التنفيذ،
+ * وأغلفة الكود، ومحارف التحكم التالفة، ويصلح الترميز المكسور عند وضوحه.
+ * لا يمس أسطر الحث المعتمدة ولا فاصل ━ ولا تنسيق واتساب *العريض*.
+ */
+export function stripAssistantArtifacts(text: string): string {
+  let out = repairMojibake(text);
+  out = out
+    .replace(/\r\n?/g, '\n')             // توحيد نهايات الأسطر
+    .replace(/[\u00A0\u202F]/g, ' ')     // مسافات غير قابلة للكسر إلى مسافة عادية
+    .replace(CORRUPT_CHARS, '')
+    .replace(/\\n/g, '\n')              // تسلسلات \n حرفية من JSON مسرب
+    .replace(/\\"/g, '"')               // تسلسلات \" حرفية
+    .replace(/```[a-zA-Z]*/g, '')          // أغلفة كود أينما وردت
+    .replace(/`/g, '');
+  const lines = out.split('\n').map(line => line.trim());
+  const kept = lines.filter(line => {
+    if (!line) return true;                 // الأسطر الفارغة تنظم لاحقاً
+    if (line.startsWith('━')) return true;  // فاصل الإعلان المعتمد
+    if (DECORATIVE_ONLY_LINE.test(line)) return false;
+    // «تم/تمت» كلام مساعد فقط حين تصاحبها مفردات تنفيذ الطلب، حتى لا تؤكل جملة إعلانية مثل «تم وصول تشكيلة».
+    if (/^تمت?\s/.test(line)) return !/طلب|جاهز|تنفيذ|إضاف|تعديل|إنشاء|توليد|معالج|تجهيز|نسخ/.test(line);
+    return !ASSISTANT_LINE_STARTS.some(prefix => line.startsWith(prefix));
+  });
+  return kept.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
 export function cleanForWhatsApp(text: string): string {
   return text
     .replace(/\*\*(.+?)\*\*/g, '*$1*')     // **نص** إلى *نص*

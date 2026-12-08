@@ -3,6 +3,7 @@
 // ولا تُكتب في السجلات، وأي نص لا يجتاز مدقق الحقائق يُرفض ويُرمى.
 
 import { parseVoiceTranscript } from '@shared/voiceFields';
+import { ensureAndroidSafeEmoji, stripAssistantArtifacts } from '@shared/marketingText';
 import {
   buildVoiceRewriteUserPrompt,
   parseVoiceRewriteResponse,
@@ -51,7 +52,10 @@ function cleanAiRaw(text: string): string {
 /** يفك إجابة النموذج ويدقق الإعلان (والتصحيح أيضاً) على حقائق الكلام الأصلي. */
 function processModelResponse(raw: string, fields: ReturnType<typeof parseVoiceTranscript>, sourceText: string): { text: string; correctedSource?: string } {
   const parsed = parseVoiceRewriteResponse(cleanAiRaw(raw));
-  const marketing = parsed.marketing.replace(/^["'`]+|["'`]+$/g, '').trim().slice(0, VOICE_REWRITE_MAX_OUTPUT_CHARS);
+  // الإعلان وحده: بلا كلام مساعد، بلا محارف تالفة، وبلا رموز تظهر كمربعات على أندرويد.
+  const marketing = ensureAndroidSafeEmoji(
+    stripAssistantArtifacts(parsed.marketing.replace(/^["'`]+|["'`]+$/g, ''))
+  ).trim().slice(0, VOICE_REWRITE_MAX_OUTPUT_CHARS);
   const check = validateVoiceRewrite(fields, marketing, sourceText);
   if (!check.ok) {
     throw new VoiceRewriteError(`النص أسقط أو اختلق: ${[...check.missing, ...check.invented].join('، ')}`);
@@ -59,7 +63,7 @@ function processModelResponse(raw: string, fields: ReturnType<typeof parseVoiceT
   // التصحيح لا يُقبل إلا إذا بقي أميناً للحقائق؛ غير ذلك نُبقي نص الكلام كما هو.
   let correctedSource: string | undefined;
   if (parsed.corrected && parsed.corrected !== sourceText.trim()) {
-    const corrected = parsed.corrected.slice(0, 2000);
+    const corrected = ensureAndroidSafeEmoji(stripAssistantArtifacts(parsed.corrected)).slice(0, 2000);
     const correctedCheck = validateVoiceRewrite(fields, corrected, sourceText, { forTranscript: true });
     if (correctedCheck.ok) correctedSource = corrected;
   }
